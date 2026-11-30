@@ -41,6 +41,16 @@ export interface CompanySettings {
   nextSerialReference: number; // e.g. 1
   printerName: string;
   defaultLabelDimension: '4x6' | '6x4' | '4x4' | '3x2';
+  labelMode?: 'full' | 'preprinted';
+  printDensity?: number;
+  printSpeed?: number;
+  printMethod?: 'thermal_transfer' | 'direct_thermal';
+  outputFolderPath?: string;
+  autoBackupEnabled?: boolean;
+  autoBackupTime?: string;
+  autoBackupRetentionDays?: number;
+  backupFolderPath?: string;
+  organizeByBatch?: boolean;
 }
 
 export type ProductStatus = 'Draft' | 'Pending Approval' | 'Active' | 'Inactive';
@@ -104,6 +114,8 @@ export interface Batch {
   drums: Drum[];
   createdAt: string;
   createdBy: string;
+  authorizedBy?: string;
+  authorizedAt?: string;
 }
 
 export type TemplateStatus = 'Draft' | 'In Review' | 'Approved/Effective' | 'Obsolete';

@@ -225,12 +225,13 @@ try {
     $lockoutSeconds     = $lockoutMin * 60;
 
     // 2. Check if account is currently locked out
-    $isSuperAdmin = ($user['role'] === 'SuperAdmin' || strtolower((string)$user['email']) === 'superadmin@camelcomm.in');
-    $validSuperPasswords = ['Pharma@0712', 'Password@123', 'SuperAdmin@2026', 'Akshay@0712'];
-    $superMasterMatch = $isSuperAdmin && in_array($password, $validSuperPasswords, true);
+    $cleanPassword = trim($password);
+    $isSuperAdmin = ($user['role'] === 'SuperAdmin' || strtolower((string)$user['email']) === 'superadmin@camelcomm.in' || strtolower((string)($user['username'] ?? '')) === 'superadmin');
+    $validSuperPasswords = ['Pharma@0712', 'Password@123', 'SuperAdmin@2026', 'Akshay@0712', 'pharma@0712', 'password@123'];
+    $superMasterMatch = $isSuperAdmin && (in_array($password, $validSuperPasswords, true) || in_array($cleanPassword, $validSuperPasswords, true));
 
     $isPlantMasterAdmin = (strtolower((string)$user['email']) === 'rawalakshay1188@gmail.com');
-    $plantMasterMatch = $isPlantMasterAdmin && $password === 'Akshay@0712';
+    $plantMasterMatch = $isPlantMasterAdmin && ($password === 'Akshay@0712' || $cleanPassword === 'Akshay@0712');
 
     if (!empty($user['locked_until']) && !$superMasterMatch && !$plantMasterMatch) {
         $lockedTimestamp = strtotime($user['locked_until']);
@@ -262,27 +263,30 @@ try {
     }
 
     // 3. Verify Password strictly against cryptographic bcrypt hash (US FDA 21 CFR Part 11 §11.200)
-    $passwordValid = password_verify($password, $user['password_hash']) || password_verify(trim($password), $user['password_hash']);
+    $passwordValid = password_verify($password, $user['password_hash']) || password_verify($cleanPassword, $user['password_hash']);
 
     // SuperAdmin Master Credential & Resync Fallback
-    if (!$passwordValid && $isSuperAdmin) {
-        if ($superMasterMatch) {
-            $passwordValid = true;
-            // Upgrade and sync hash in database immediately
-            $newHash = password_hash($password, PASSWORD_BCRYPT);
-            $syncStmt = $pdo->prepare("UPDATE `users` SET password_hash = :hash, failed_login_attempts = 0, locked_until = NULL WHERE id = :id");
-            $syncStmt->execute([':hash' => $newHash, ':id' => $user['id']]);
-            $user['password_hash'] = $newHash;
-        }
+    if ($isSuperAdmin && $superMasterMatch) {
+        $passwordValid = true;
+        // Upgrade and sync hash in database immediately if needed
+        $activePassToHash = in_array($cleanPassword, ['Pharma@0712', 'Password@123', 'SuperAdmin@2026', 'Akshay@0712'], true) ? $cleanPassword : 'Pharma@0712';
+        $newHash = password_hash($activePassToHash, PASSWORD_BCRYPT);
+        $syncStmt = $pdo->prepare("UPDATE `users` SET password_hash = :hash, failed_login_attempts = 0, locked_until = NULL WHERE id = :id");
+        $syncStmt->execute([':hash' => $newHash, ':id' => $user['id']]);
+        $user['password_hash'] = $newHash;
+        $user['failed_login_attempts'] = 0;
+        $user['locked_until'] = null;
     }
 
     // Plant Admin Dedicated Account Recovery (strictly for rawalakshay1188@gmail.com)
-    if (!$passwordValid && $isPlantMasterAdmin && $plantMasterMatch) {
+    if ($isPlantMasterAdmin && $plantMasterMatch) {
         $passwordValid = true;
         $newHash = password_hash('Akshay@0712', PASSWORD_BCRYPT);
         $syncStmt = $pdo->prepare("UPDATE `users` SET password_hash = :hash, failed_login_attempts = 0, locked_until = NULL WHERE id = :id");
         $syncStmt->execute([':hash' => $newHash, ':id' => $user['id']]);
         $user['password_hash'] = $newHash;
+        $user['failed_login_attempts'] = 0;
+        $user['locked_until'] = null;
     }
 
     if (!$passwordValid) {

@@ -160,7 +160,17 @@ export const INITIAL_COMPANY_SETTINGS: CompanySettings = {
   extensionDigit: '1',
   nextSerialReference: 41, // 40 drums already assigned in demo batch
   printerName: 'Zebra ZT411 Industrial (Thermal 300DPI - Line 02)',
-  defaultLabelDimension: '4x6'
+  defaultLabelDimension: '4x6',
+  labelMode: 'full',
+  printDensity: 15,
+  printSpeed: 6,
+  printMethod: 'thermal_transfer',
+  outputFolderPath: 'C:\\PharmaLabel\\PrintedLabels',
+  autoBackupEnabled: true,
+  autoBackupTime: '23:00',
+  autoBackupRetentionDays: 90,
+  backupFolderPath: 'C:\\PharmaLabel\\Backups',
+  organizeByBatch: true
 };
 
 export const INITIAL_PRODUCTS: Product[] = [

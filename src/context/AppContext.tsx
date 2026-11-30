@@ -65,7 +65,7 @@ interface AppContextType {
   activeTab: string;
   setActiveTab: (tab: string) => void;
   generatedSnapshots: LabelSnapshot[];
-  
+
   // Auth & Roles
   isAuthenticated: boolean;
   currentOrganization: Organization;
@@ -117,19 +117,22 @@ interface AppContextType {
   ) => void;
 
   updateCompanySettings: (settings: Partial<CompanySettings>, reason: string) => void;
+  fetchCompanySettings: () => Promise<void>;
   addProduct: (product: Omit<Product, 'id' | 'status'>, reason: string) => void;
   updateProduct: (id: string, updates: Partial<Product>, reason: string) => void;
   approveProductChange: (id: string, approved: boolean, reason?: string) => void;
-  
+
   createBatch: (batch: Omit<Batch, 'id' | 'createdAt' | 'createdBy' | 'drums'>, drumWeights: { netWeight: number; grossWeight: number; tareWeight: number }[]) => void;
   updateDrumWeight: (batchId: string, drumNumber: number, netWeight: number, grossWeight: number, reason: string) => void;
+  updateBatchDrumsBulk: (batchId: string, drums: { drumNumber: number; netWeight: number; grossWeight: number; tareWeight?: number }[], reason?: string) => Promise<void>;
   markDrumDamaged: (batchId: string, drumNumber: number, reason: string, disposition: string) => void;
   authorizeBatch: (batchId: string, remarks?: string) => void;
   completeBatch: (batchId: string, reason?: string) => void;
-  
+  fetchBatches: () => Promise<void>;
+
   generateDrumLabels: (batchId: string, drumNumbers: number[], templateId: string, labelType: LabelType) => LabelSnapshot[];
   reprintDrumLabel: (batchId: string, drumNumber: number, reason: string, authorizedBy: string) => LabelSnapshot | null;
-  
+
   addTemplate: (data: { name: string; dimension: LabelDimension; changeSummary: string }) => void;
   updateTemplate: (templateId: string, updates: Partial<LabelTemplate>) => void;
   toggleTemplateElement: (templateId: string, elementId: string) => void;
@@ -180,7 +183,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           u.mustChangePassword = false;
         }
         return u;
-      } catch {}
+      } catch { }
     }
     return INITIAL_USERS[2]; // Default to Supervisor for rich overview
   });
@@ -235,7 +238,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           localStorage.setItem('pharmalabel_orgs', JSON.stringify(json.data));
         }
       }
-    } catch {}
+    } catch { }
   };
 
   const [rolePermissions, setRolePermissions] = useState<Record<string, string[]>>(() => {
@@ -243,7 +246,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     if (saved) {
       try {
         return JSON.parse(saved);
-      } catch {}
+      } catch { }
     }
     return DEFAULT_ROLE_PERMISSIONS;
   });
@@ -253,7 +256,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     if (saved) {
       try {
         return JSON.parse(saved);
-      } catch {}
+      } catch { }
     }
     return DEFAULT_ADVANCE_PERMISSIONS;
   });
@@ -343,7 +346,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     if (saved) {
       try {
         return JSON.parse(saved);
-      } catch {}
+      } catch { }
     }
     return DEFAULT_SECURITY_POLICY;
   });
@@ -393,7 +396,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       try {
         const p = JSON.parse(savedPolicy);
         if (p.session_timeout_min) return p.session_timeout_min * 60;
-      } catch {}
+      } catch { }
     }
     return 3600;
   });
@@ -645,8 +648,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           license_status: status,
           valid_until: validUntil
         })
-      }).catch(() => {});
-    } catch {}
+      }).catch(() => { });
+    } catch { }
 
     logAudit('LICENSE_STATUS_MODIFIED', 'SuperAdmin Licensing', {
       oldValue: `Org ${orgId}`,
@@ -837,7 +840,27 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     setAuditLogs((prev) => [newLog, ...prev]);
   };
 
-  const updateCompanySettings = (settings: Partial<CompanySettings>, reason: string) => {
+  const fetchCompanySettings = async () => {
+    try {
+      const orgId = currentOrganization?.id || 'ORG-HARIHAR-265';
+      const token = localStorage.getItem('pharmalabel_token') || localStorage.getItem('token') || '';
+      const headers: Record<string, string> = {
+        'Content-Type': 'application/json',
+        ...(token ? { Authorization: `Bearer ${token}` } : {})
+      };
+      const res = await fetch(`/api/company/settings.php?organization_id=${encodeURIComponent(orgId)}`, { headers });
+      if (res.ok) {
+        const json = await res.json();
+        if (json.success && json.data) {
+          setCompanySettings(prev => ({ ...prev, ...json.data }));
+        }
+      }
+    } catch (e) {
+      console.warn('Failed to fetch company settings from server:', e);
+    }
+  };
+
+  const updateCompanySettings = async (settings: Partial<CompanySettings>, reason: string) => {
     const oldVal = `Prefix: ${companySettings.gs1CompanyPrefix}, Ext: ${companySettings.extensionDigit}`;
     const newVal = `Prefix: ${settings.gs1CompanyPrefix ?? companySettings.gs1CompanyPrefix}, Ext: ${settings.extensionDigit ?? companySettings.extensionDigit}`;
     setCompanySettings((prev) => ({ ...prev, ...settings }));
@@ -846,6 +869,28 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       newValue: newVal,
       reason
     });
+
+    try {
+      const orgId = currentOrganization?.id || 'ORG-HARIHAR-265';
+      const token = localStorage.getItem('pharmalabel_token') || localStorage.getItem('token') || '';
+      const headers: Record<string, string> = {
+        'Content-Type': 'application/json',
+        ...(token ? { Authorization: `Bearer ${token}` } : {})
+      };
+      const res = await fetch(`/api/company/settings.php?organization_id=${encodeURIComponent(orgId)}`, {
+        method: 'POST',
+        headers,
+        body: JSON.stringify({ ...companySettings, ...settings, reason })
+      });
+      if (res.ok) {
+        const json = await res.json();
+        if (json.success && json.data) {
+          setCompanySettings(prev => ({ ...prev, ...json.data }));
+        }
+      }
+    } catch (e) {
+      console.warn('Failed to sync company settings to server:', e);
+    }
   };
 
   const addProduct = (productData: Omit<Product, 'id' | 'status'>, reason: string) => {
@@ -927,6 +972,32 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     );
   };
 
+  // Fetch batches from backend API
+  const fetchBatches = async () => {
+    try {
+      const orgId = currentOrganization?.id || 'ORG-HARIHAR-265';
+      const token = localStorage.getItem('pharmalabel_token') || localStorage.getItem('token') || '';
+      const headers: Record<string, string> = {
+        'Content-Type': 'application/json',
+        ...(token ? { Authorization: `Bearer ${token}` } : {})
+      };
+      const res = await fetch(`/api/batches/index.php?organization_id=${encodeURIComponent(orgId)}`, { headers });
+      if (res.ok) {
+        const json = await res.json();
+        if (json.success && Array.isArray(json.data) && json.data.length > 0) {
+          setBatches(json.data);
+        }
+      }
+    } catch (e) {
+      console.warn('Failed to fetch batches from server:', e);
+    }
+  };
+
+  useEffect(() => {
+    fetchBatches();
+    fetchCompanySettings();
+  }, [currentOrganization?.id]);
+
   const createBatch = (
     batchData: Omit<Batch, 'id' | 'createdAt' | 'createdBy' | 'drums'>,
     drumWeights: { netWeight: number; grossWeight: number; tareWeight: number }[]
@@ -949,10 +1020,78 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     };
 
     setBatches((prev) => [newBatch, ...prev]);
+
+    // Async persist to backend API
+    const orgId = currentOrganization?.id || 'ORG-HARIHAR-265';
+    const token = localStorage.getItem('pharmalabel_token') || localStorage.getItem('token') || '';
+    const headers: Record<string, string> = {
+      'Content-Type': 'application/json',
+      ...(token ? { Authorization: `Bearer ${token}` } : {})
+    };
+    fetch(`/api/batches/index.php?action=create&organization_id=${encodeURIComponent(orgId)}`, {
+      method: 'POST',
+      headers,
+      body: JSON.stringify({
+        ...batchData,
+        drums
+      })
+    }).catch((err) => console.warn('Background batch creation sync error:', err));
+
     logAudit('CREATE_BATCH', 'Batch Management', {
       batchRef: newBatch.batchNumber,
       newValue: `Total Drums: ${newBatch.totalDrums} | Size: ${newBatch.batchSizeKg} Kg`,
       reason: 'Batch production initiated'
+    });
+  };
+
+  const updateBatchDrumsBulk = async (
+    batchId: string,
+    updatedDrums: { drumNumber: number; netWeight: number; grossWeight: number; tareWeight?: number }[],
+    reason: string = 'Bulk calibrated drum weight adjustment'
+  ) => {
+    setBatches((prev) =>
+      prev.map((b) => {
+        if (b.id !== batchId) return b;
+        const drumMap = new Map(updatedDrums.map(d => [d.drumNumber, d]));
+        const mergedDrums = b.drums.map((d) => {
+          const upd = drumMap.get(d.drumNumber);
+          if (!upd) return d;
+          return {
+            ...d,
+            netWeight: upd.netWeight,
+            grossWeight: upd.grossWeight,
+            tareWeight: upd.tareWeight ?? +(upd.grossWeight - upd.netWeight).toFixed(2)
+          };
+        });
+        return { ...b, drums: mergedDrums };
+      })
+    );
+
+    // Call backend API
+    try {
+      const orgId = currentOrganization?.id || 'ORG-HARIHAR-265';
+      const token = localStorage.getItem('pharmalabel_token') || localStorage.getItem('token') || '';
+      const headers: Record<string, string> = {
+        'Content-Type': 'application/json',
+        ...(token ? { Authorization: `Bearer ${token}` } : {})
+      };
+      await fetch(`/api/batches/index.php?action=update_drums&organization_id=${encodeURIComponent(orgId)}`, {
+        method: 'POST',
+        headers,
+        body: JSON.stringify({
+          batch_id: batchId,
+          drums: updatedDrums,
+          reason
+        })
+      });
+    } catch (e) {
+      console.warn('Backend bulk drums sync failed:', e);
+    }
+
+    logAudit('BATCH_DRUM_WEIGHTS_UPDATED', 'Batch Management', {
+      batchRef: batchId,
+      newValue: `Bulk updated weights for ${updatedDrums.length} drums`,
+      reason
     });
   };
 
@@ -998,10 +1137,27 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         });
         return {
           ...b,
-          status: 'In Progress' as const
+          status: 'In Progress' as const,
+          authorizedBy: `${currentUser.name} (${currentUser.role})`,
+          authorizedAt: new Date().toISOString()
         };
       })
     );
+
+    const orgId = currentOrganization?.id || 'ORG-HARIHAR-265';
+    const token = localStorage.getItem('pharmalabel_token') || localStorage.getItem('token') || '';
+    const headers: Record<string, string> = {
+      'Content-Type': 'application/json',
+      ...(token ? { Authorization: `Bearer ${token}` } : {})
+    };
+    fetch(`/api/batches/index.php?action=authorize&organization_id=${encodeURIComponent(orgId)}`, {
+      method: 'POST',
+      headers,
+      body: JSON.stringify({
+        batch_id: batchId,
+        remarks: remarks || `QA Line Clearance & Packaging Authorization signed by ${currentUser.name} (${currentUser.role})`
+      })
+    }).catch(e => console.warn('Authorize sync warning:', e));
   };
 
   const completeBatch = (batchId: string, reason?: string) => {
@@ -1020,6 +1176,21 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         };
       })
     );
+
+    const orgId = currentOrganization?.id || 'ORG-HARIHAR-265';
+    const token = localStorage.getItem('pharmalabel_token') || localStorage.getItem('token') || '';
+    const headers: Record<string, string> = {
+      'Content-Type': 'application/json',
+      ...(token ? { Authorization: `Bearer ${token}` } : {})
+    };
+    fetch(`/api/batches/index.php?action=complete&organization_id=${encodeURIComponent(orgId)}`, {
+      method: 'POST',
+      headers,
+      body: JSON.stringify({
+        batch_id: batchId,
+        reason: reason || `QA Release & Batch Closure signed by ${currentUser.name} (${currentUser.role})`
+      })
+    }).catch(e => console.warn('Complete sync warning:', e));
   };
 
   const markDrumDamaged = (
@@ -1149,6 +1320,24 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         };
       })
     );
+
+    // Sync print event with backend MySQL database & 21 CFR Part 11 audit
+    const orgId = currentOrganization?.id || 'ORG-HARIHAR-265';
+    const token = localStorage.getItem('pharmalabel_token') || localStorage.getItem('token') || '';
+    const headers: Record<string, string> = {
+      'Content-Type': 'application/json',
+      ...(token ? { Authorization: `Bearer ${token}` } : {})
+    };
+    fetch(`/api/batches/index.php?action=print_drums&organization_id=${encodeURIComponent(orgId)}`, {
+      method: 'POST',
+      headers,
+      body: JSON.stringify({
+        batch_id: batchId,
+        drum_numbers: drumNumbers,
+        label_type: labelType,
+        template_id: templateId
+      })
+    }).catch(e => console.warn('Background print drums sync warning:', e));
 
     // Save snapshots & log audit
     setGeneratedSnapshots((prev) => [...newSnapshots, ...prev]);
@@ -1476,6 +1665,9 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         approveProductChange,
         createBatch,
         updateDrumWeight,
+        updateBatchDrumsBulk,
+        fetchBatches,
+        fetchCompanySettings,
         markDrumDamaged,
         authorizeBatch,
         completeBatch,

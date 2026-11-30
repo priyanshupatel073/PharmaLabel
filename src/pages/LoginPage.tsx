@@ -196,7 +196,7 @@ export const LoginPage: React.FC = () => {
     if (tab === 'superadmin') {
       const superEmail = 'superadmin@camelcomm.in';
       setEmail(superEmail);
-      setPassword('Password@123');
+      setPassword('Pharma@0712');
       setActiveLockout(getLockoutRemainingForEmail(superEmail));
     } else {
       const companyEmail = getDefaultEmailForOrg(selectedOrgId);
@@ -243,7 +243,7 @@ export const LoginPage: React.FC = () => {
         },
         body: JSON.stringify({
           email: email.trim(),
-          password,
+          password: password.trim(),
           organization_id: activeTab === 'company' ? selectedOrgId : undefined
         })
       });
@@ -533,7 +533,7 @@ export const LoginPage: React.FC = () => {
                 </button>
               </div>
               <div className="text-[10px] text-[#8ea4bf] ml-3 mt-1 flex items-center justify-between">
-                <span>Standard test: Password@123</span>
+                <span>{activeTab === 'superadmin' ? 'Standard Master: Pharma@0712' : 'Standard test: Password@123'}</span>
                 <span className="font-mono text-slate-500">Min {currentPolicy.min_password_length || 8} characters</span>
               </div>
             </div>
