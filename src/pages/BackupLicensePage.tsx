@@ -249,11 +249,10 @@ export const BackupLicensePage: React.FC = () => {
           <button
             key={tab.id}
             onClick={() => setActiveTab(tab.id)}
-            className={`flex items-center gap-2 px-4 py-2 rounded-[10px] text-[13px] font-semibold transition-all ${
-              activeTab === tab.id
+            className={`flex items-center gap-2 px-4 py-2 rounded-[10px] text-[13px] font-semibold transition-all ${activeTab === tab.id
                 ? 'bg-white text-[#030229] shadow-[0_4px_12px_rgba(11,16,38,0.06)]'
                 : 'text-[#6E7191] hover:text-[#030229]'
-            }`}
+              }`}
           >
             <span className={activeTab === tab.id ? 'text-[#605BFF]' : ''}>{tab.icon}</span>
             {tab.label}
