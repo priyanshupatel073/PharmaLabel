@@ -118,6 +118,7 @@ interface AppContextType {
 
   updateCompanySettings: (settings: Partial<CompanySettings>, reason: string) => void;
   fetchCompanySettings: () => Promise<void>;
+  fetchProducts: () => Promise<void>;
   addProduct: (product: Omit<Product, 'id' | 'status'>, reason: string) => void;
   updateProduct: (id: string, updates: Partial<Product>, reason: string) => void;
   approveProductChange: (id: string, approved: boolean, reason?: string) => void;
@@ -131,9 +132,12 @@ interface AppContextType {
   fetchBatches: () => Promise<void>;
 
   generateDrumLabels: (batchId: string, drumNumbers: number[], templateId: string, labelType: LabelType) => LabelSnapshot[];
-  reprintDrumLabel: (batchId: string, drumNumber: number, reason: string, authorizedBy: string) => LabelSnapshot | null;
+  reprintDrumLabel: (batchId: string, drumNumber: number, reason: string, authorizedBy: string, templateId?: string) => LabelSnapshot | null;
+  requestDrumReprint: (batchId: string, drumNumber: number, reason: string) => Promise<boolean>;
+  requestDrumDamage: (batchId: string, drumNumber: number, reason: string, disposition: string) => Promise<boolean>;
+  reviewDrumRequest: (batchId: string, drumNumber: number, approved: boolean, reviewNote?: string) => Promise<boolean>;
 
-  addTemplate: (data: { name: string; dimension: LabelDimension; changeSummary: string }) => void;
+  addTemplate: (data: { name: string; dimension: LabelDimension; changeSummary: string; appearance?: any; fields?: any }) => void;
   updateTemplate: (templateId: string, updates: Partial<LabelTemplate>) => void;
   toggleTemplateElement: (templateId: string, elementId: string) => void;
   createTemplateRevision: (templateId: string, summary: string, dimension?: LabelDimension) => void;
@@ -185,7 +189,15 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         return u;
       } catch { }
     }
-    return INITIAL_USERS[2]; // Default to Supervisor for rich overview
+    return {
+      id: 'usr_guest',
+      name: 'Guest User',
+      email: '',
+      role: 'Operator',
+      department: '',
+      permissions: [],
+      status: 'ACTIVE'
+    };
   });
 
   const [companySettings, setCompanySettings] = useState<CompanySettings>(() => {
@@ -195,22 +207,22 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
   const [products, setProducts] = useState<Product[]>(() => {
     const saved = localStorage.getItem('pharmalabel_products');
-    return saved ? JSON.parse(saved) : INITIAL_PRODUCTS;
+    return saved ? JSON.parse(saved) : [];
   });
 
   const [batches, setBatches] = useState<Batch[]>(() => {
     const saved = localStorage.getItem('pharmalabel_batches');
-    return saved ? JSON.parse(saved) : INITIAL_BATCHES;
+    return saved ? JSON.parse(saved) : [];
   });
 
   const [templates, setTemplates] = useState<LabelTemplate[]>(() => {
     const saved = localStorage.getItem('pharmalabel_templates');
-    return saved ? JSON.parse(saved) : INITIAL_TEMPLATES;
+    return saved ? JSON.parse(saved) : [];
   });
 
   const [auditLogs, setAuditLogs] = useState<AuditLog[]>(() => {
     const saved = localStorage.getItem('pharmalabel_audit');
-    return saved ? JSON.parse(saved) : INITIAL_AUDIT_LOGS;
+    return saved ? JSON.parse(saved) : [];
   });
 
   const [license, setLicense] = useState<LicenseInfo>(() => {
@@ -230,7 +242,10 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
   const refreshOrganizations = async () => {
     try {
-      const res = await fetch('/api/superadmin/organizations.php');
+      const token = localStorage.getItem('pharmalabel_token') || localStorage.getItem('token') || '';
+      const res = await fetch('/api/superadmin/organizations.php', {
+        headers: token ? { Authorization: `Bearer ${token}` } : {}
+      });
       if (res.ok) {
         const json = await res.json();
         if (json.success && Array.isArray(json.data) && json.data.length > 0) {
@@ -518,7 +533,54 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     });
   };
 
+  const clearTenantCache = (nextOrg?: Organization) => {
+    [
+      'pharmalabel_settings',
+      'pharmalabel_products',
+      'pharmalabel_batches',
+      'pharmalabel_templates',
+      'pharmalabel_audit',
+      'pharmalabel_snapshots'
+    ].forEach((k) => localStorage.removeItem(k));
+
+    setProducts([]);
+    setBatches([]);
+    setTemplates([]);
+    setAuditLogs([]);
+    setGeneratedSnapshots([]);
+    if (nextOrg) {
+      setCompanySettings({
+        companyName: nextOrg.name,
+        address: nextOrg.plantLocation || '',
+        contactNumber: '',
+        email: nextOrg.contactEmail || '',
+        mfgLicenseNumber: '',
+        gstNumber: '',
+        logoUrl: '',
+        gs1CompanyPrefix: nextOrg.gs1Prefix || '',
+        extensionDigit: '1',
+        nextSerialReference: 1,
+        printerName: 'Zebra ZT411 Industrial (Thermal 300DPI - Line 01)',
+        defaultLabelDimension: '4x6'
+      });
+      setLicense({
+        organizationName: nextOrg.name,
+        licenseKey: `PLP-${nextOrg.id}`,
+        edition: 'Enterprise Unlimited Traceability',
+        status: nextOrg.licenseStatus === 'EXPIRED' ? 'EXPIRED' : 'ACTIVE',
+        expiryDate: nextOrg.validUntil || '',
+        serverAddress: window.location.origin,
+        maxDrumsAllowed: 'Unlimited',
+        consumedDrums: nextOrg.totalDrumsPrinted || 0
+      });
+    } else {
+      setCompanySettings(INITIAL_COMPANY_SETTINGS);
+      setLicense(INITIAL_LICENSE);
+    }
+  };
+
   const login = (user: User, org?: Organization, policy?: SecurityPolicy) => {
+    clearTenantCache(org);
     const sanitizedUser: User = {
       ...user,
       mustChangePassword: user.role === 'SuperAdmin' ? false : !!user.mustChangePassword
@@ -563,6 +625,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       newValue: 'Session Terminated',
       reason: 'Manual user sign-out'
     });
+    clearTenantCache();
     setIsAuthenticated(false);
     navigate('/login');
   };
@@ -583,10 +646,12 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
   const deleteOrganization = async (orgId: string): Promise<boolean> => {
     try {
+      const token = localStorage.getItem('pharmalabel_token') || localStorage.getItem('token') || '';
       const response = await fetch('/api/superadmin/organizations.php', {
         method: 'DELETE',
         headers: {
-          'Content-Type': 'application/json'
+          'Content-Type': 'application/json',
+          ...(token ? { Authorization: `Bearer ${token}` } : {})
         },
         body: JSON.stringify({ organization_id: orgId })
       });
@@ -640,9 +705,13 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
     // Sync to backend database
     try {
+      const token = localStorage.getItem('pharmalabel_token') || localStorage.getItem('token') || '';
       fetch('/api/superadmin/licenses.php', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: {
+          'Content-Type': 'application/json',
+          ...(token ? { Authorization: `Bearer ${token}` } : {})
+        },
         body: JSON.stringify({
           organization_id: orgId,
           license_status: status,
@@ -893,10 +962,36 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     }
   };
 
+  const getApiContext = () => {
+    const orgId = currentOrganization?.id || 'ORG-HARIHAR-265';
+    const token = localStorage.getItem('pharmalabel_token') || localStorage.getItem('token') || '';
+    const headers: Record<string, string> = {
+      'Content-Type': 'application/json',
+      ...(token ? { Authorization: `Bearer ${token}` } : {})
+    };
+    return { orgId, headers };
+  };
+
+  const fetchProducts = async () => {
+    try {
+      const { orgId, headers } = getApiContext();
+      const res = await fetch(`/api/products/index.php?organization_id=${encodeURIComponent(orgId)}`, { headers });
+      if (res.ok) {
+        const json = await res.json();
+        if (json.success && Array.isArray(json.data)) {
+          setProducts(json.data);
+        }
+      }
+    } catch (e) {
+      console.warn('Failed to fetch products from server:', e);
+    }
+  };
+
   const addProduct = (productData: Omit<Product, 'id' | 'status'>, reason: string) => {
+    const tempId = `prod_${Date.now()}`;
     const newProd: Product = {
       ...productData,
-      id: `prod_${Date.now()}`,
+      id: tempId,
       status: currentUser.role === 'Supervisor' || currentUser.role === 'SuperAdmin' ? 'Active' : 'Pending Approval'
     };
     setProducts((prev) => [...prev, newProd]);
@@ -904,6 +999,20 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       newValue: `${newProd.name} (${newProd.code})`,
       reason
     });
+
+    const { orgId, headers } = getApiContext();
+    fetch(`/api/products/index.php?organization_id=${encodeURIComponent(orgId)}`, {
+      method: 'POST',
+      headers,
+      body: JSON.stringify({ ...productData, reason })
+    })
+      .then((res) => res.json())
+      .then((json) => {
+        if (json.success && json.data) {
+          setProducts((prev) => prev.map((p) => (p.id === tempId ? json.data : p)));
+        }
+      })
+      .catch((err) => console.warn('Background product create sync error:', err));
   };
 
   const updateProduct = (id: string, updates: Partial<Product>, reason: string) => {
@@ -936,6 +1045,20 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         }
       })
     );
+
+    const { orgId, headers } = getApiContext();
+    fetch(`/api/products/index.php?action=update&organization_id=${encodeURIComponent(orgId)}`, {
+      method: 'POST',
+      headers,
+      body: JSON.stringify({ id, ...updates, reason })
+    })
+      .then((res) => res.json())
+      .then((json) => {
+        if (json.success && json.data) {
+          setProducts((prev) => prev.map((p) => (p.id === id ? json.data : p)));
+        }
+      })
+      .catch((err) => console.warn('Background product update sync error:', err));
   };
 
   const approveProductChange = (id: string, approved: boolean, reason?: string) => {
@@ -970,6 +1093,24 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         }
       })
     );
+
+    const { orgId, headers } = getApiContext();
+    fetch(`/api/products/index.php?action=approve&organization_id=${encodeURIComponent(orgId)}`, {
+      method: 'POST',
+      headers,
+      body: JSON.stringify({
+        id,
+        approved,
+        reason: reason || (approved ? 'Reviewed and authorized by Supervisor QA' : 'Modifications rejected during QA review')
+      })
+    })
+      .then((res) => res.json())
+      .then((json) => {
+        if (json.success && json.data) {
+          setProducts((prev) => prev.map((p) => (p.id === id ? json.data : p)));
+        }
+      })
+      .catch((err) => console.warn('Background product QA approval sync error:', err));
   };
 
   // Fetch batches from backend API
@@ -984,7 +1125,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       const res = await fetch(`/api/batches/index.php?organization_id=${encodeURIComponent(orgId)}`, { headers });
       if (res.ok) {
         const json = await res.json();
-        if (json.success && Array.isArray(json.data) && json.data.length > 0) {
+        if (json.success && Array.isArray(json.data)) {
           setBatches(json.data);
         }
       }
@@ -993,10 +1134,28 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     }
   };
 
+  const fetchTemplates = async () => {
+    try {
+      const { orgId, headers } = getApiContext();
+      const res = await fetch(`/api/templates/index.php?organization_id=${encodeURIComponent(orgId)}`, { headers });
+      if (res.ok) {
+        const json = await res.json();
+        if (json.success && Array.isArray(json.data)) {
+          setTemplates(json.data);
+        }
+      }
+    } catch (e) {
+      console.warn('Failed to fetch templates from server:', e);
+    }
+  };
+
   useEffect(() => {
+    if (!isAuthenticated) return;
     fetchBatches();
     fetchCompanySettings();
-  }, [currentOrganization?.id]);
+    fetchProducts();
+    fetchTemplates();
+  }, [isAuthenticated, currentOrganization?.id]);
 
   const createBatch = (
     batchData: Omit<Batch, 'id' | 'createdAt' | 'createdBy' | 'drums'>,
@@ -1245,6 +1404,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     for (const drumNum of drumNumbers) {
       const drum = batch.drums.find((d) => d.drumNumber === drumNum);
       if (!drum) continue;
+      if (labelType === 'Original' && drum.status !== 'Pending') continue;
 
       let ssccFormatted = drum.sscc;
       // If original, generate new SSCC and advance counter; otherwise reuse
@@ -1278,6 +1438,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         storageConditions: 'Store below 25°C in well-closed containers.',
         cautionText: 'FOR PHARMACEUTICAL MANUFACTURING USE ONLY.',
         companyName: companySettings.companyName,
+        companyLogoUrl: companySettings.logoUrl || undefined,
         mfgLicenseNumber: companySettings.mfgLicenseNumber,
         templateRevision: template.revision,
         dimension: template.dimension,
@@ -1312,7 +1473,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
             labelGeneratedAt: new Date().toLocaleTimeString()
           };
         });
-        const allPrinted = newDrums.every(d => d.status === 'Printed');
+        const allPrinted = newDrums.length > 0 && newDrums.every(d => d.status === 'Printed' || d.status === 'Damaged');
         return {
           ...b,
           status: allPrinted ? ('Completed' as const) : ('In Progress' as const),
@@ -1356,16 +1517,19 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     batchId: string,
     drumNumber: number,
     reason: string,
-    authorizedBy: string
+    authorizedBy: string,
+    templateId?: string
   ): LabelSnapshot | null => {
     const batch = batches.find((b) => b.id === batchId);
     if (!batch) return null;
     const drum = batch.drums.find((d) => d.drumNumber === drumNumber);
-    if (!drum || !drum.sscc) return null;
+    if (!drum || !drum.sscc || !drum.reprintApproved) return null;
 
     const nextReprintCount = (drum.reprintCount || 0) + 1;
 
-    const activeTemplate = templates.find((t) => t.status === 'Approved/Effective') || templates[0];
+    const activeTemplate = (templateId ? templates.find((t) => t.id === templateId) : null)
+      || templates.find((t) => t.status === 'Approved/Effective')
+      || templates[0];
 
     // Strict GS1 rule: Reuse the EXACT same SSCC!
     const reprintSnapshot: LabelSnapshot = {
@@ -1385,19 +1549,21 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       storageConditions: 'Store below 25°C in well-closed containers.',
       cautionText: 'FOR PHARMACEUTICAL MANUFACTURING USE ONLY.',
       companyName: companySettings.companyName,
+      companyLogoUrl: companySettings.logoUrl || undefined,
       mfgLicenseNumber: companySettings.mfgLicenseNumber,
       templateRevision: activeTemplate?.revision || '1.0',
       dimension: activeTemplate?.dimension || '4x6',
       generatedAt: new Date().toLocaleString(),
       generatedBy: `${currentUser.name} (${currentUser.role})`,
       reprintCount: nextReprintCount,
-      reprintReason: reason,
-      isWatermarked: true,
-      watermarkText: `REPRINT #${nextReprintCount}`,
-      watermarkColor: 'red'
+      reprintReason: reason || drum.reprintApprovedBy || 'Supervisor Approved',
+      isWatermarked: false,
+      watermarkText: undefined,
+      watermarkColor: 'red',
+      appearance: activeTemplate?.appearance
     };
 
-    // Update drum status
+    // Update drum status and consume 1-time reprint approval
     setBatches((prev) =>
       prev.map((b) => {
         if (b.id !== batchId) return b;
@@ -1408,12 +1574,20 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
             return {
               ...d,
               status: 'Printed',
-              reprintCount: nextReprintCount
+              reprintCount: nextReprintCount,
+              reprintApproved: false
             };
           })
         };
       })
     );
+
+    const { orgId, headers } = getApiContext();
+    fetch(`/api/batches/index.php?action=reprint_approved_drum&organization_id=${encodeURIComponent(orgId)}`, {
+      method: 'POST',
+      headers,
+      body: JSON.stringify({ batch_id: batchId, drum_number: drumNumber })
+    }).catch((e) => console.warn('Background reprint sync warning:', e));
 
     setGeneratedSnapshots((prev) => [reprintSnapshot, ...prev]);
 
@@ -1421,17 +1595,163 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       batchRef: batch.batchNumber,
       drumRef: drumNumber,
       sscc: drum.sscc,
-      newValue: `Reprint #${nextReprintCount} Authorized By: ${authorizedBy}`,
-      reason: `Mandatory Reason: ${reason}`
+      newValue: `Reprint #${nextReprintCount} Authorized By: ${authorizedBy || drum.reprintApprovedBy || 'Supervisor'}`,
+      reason: reason || 'Supervisor-approved 1-time reprint'
     });
 
     return reprintSnapshot;
   };
 
-  const addTemplate = (data: { name: string; dimension: LabelDimension; changeSummary: string }) => {
+  const requestDrumReprint = async (batchId: string, drumNumber: number, reason: string): Promise<boolean> => {
+    const { orgId, headers } = getApiContext();
+    try {
+      const res = await fetch(`/api/batches/index.php?action=request_reprint&organization_id=${encodeURIComponent(orgId)}`, {
+        method: 'POST',
+        headers,
+        body: JSON.stringify({ batch_id: batchId, drum_number: drumNumber, reason })
+      });
+      const json = await res.json();
+      if (res.ok && json.success) {
+        setBatches((prev) =>
+          prev.map((b) => {
+            if (b.id !== batchId) return b;
+            return {
+              ...b,
+              drums: b.drums.map((d) =>
+                d.drumNumber === drumNumber
+                  ? {
+                      ...d,
+                      pendingRequestType: 'REPRINT',
+                      pendingRequestReason: reason,
+                      pendingDisposition: null,
+                      pendingRequestedBy: `${currentUser.name} (${currentUser.role})`,
+                      pendingRequestedAt: new Date().toISOString()
+                    }
+                  : d
+              )
+            };
+          })
+        );
+        return true;
+      }
+    } catch (e) {
+      console.warn('Request reprint failed:', e);
+    }
+    return false;
+  };
+
+  const requestDrumDamage = async (batchId: string, drumNumber: number, reason: string, disposition: string): Promise<boolean> => {
+    const { orgId, headers } = getApiContext();
+    try {
+      const res = await fetch(`/api/batches/index.php?action=request_damage&organization_id=${encodeURIComponent(orgId)}`, {
+        method: 'POST',
+        headers,
+        body: JSON.stringify({ batch_id: batchId, drum_number: drumNumber, reason, disposition })
+      });
+      const json = await res.json();
+      if (res.ok && json.success) {
+        setBatches((prev) =>
+          prev.map((b) => {
+            if (b.id !== batchId) return b;
+            return {
+              ...b,
+              drums: b.drums.map((d) =>
+                d.drumNumber === drumNumber
+                  ? {
+                      ...d,
+                      pendingRequestType: 'DAMAGE',
+                      pendingRequestReason: reason,
+                      pendingDisposition: disposition,
+                      pendingRequestedBy: `${currentUser.name} (${currentUser.role})`,
+                      pendingRequestedAt: new Date().toISOString()
+                    }
+                  : d
+              )
+            };
+          })
+        );
+        return true;
+      }
+    } catch (e) {
+      console.warn('Request damage failed:', e);
+    }
+    return false;
+  };
+
+  const reviewDrumRequest = async (batchId: string, drumNumber: number, approved: boolean, reviewNote?: string): Promise<boolean> => {
+    const { orgId, headers } = getApiContext();
+    try {
+      const res = await fetch(`/api/batches/index.php?action=review_drum_request&organization_id=${encodeURIComponent(orgId)}`, {
+        method: 'POST',
+        headers,
+        body: JSON.stringify({ batch_id: batchId, drum_number: drumNumber, approved, review_note: reviewNote || '' })
+      });
+      const json = await res.json();
+      if (res.ok && json.success) {
+        const reviewer = `${currentUser.name} (${currentUser.role})`;
+        const nowStr = new Date().toISOString();
+        setBatches((prev) =>
+          prev.map((b) => {
+            if (b.id !== batchId) return b;
+            return {
+              ...b,
+              drums: b.drums.map((d) => {
+                if (d.drumNumber !== drumNumber) return d;
+                if (approved && d.pendingRequestType === 'REPRINT') {
+                  return {
+                    ...d,
+                    reprintApproved: true,
+                    reprintApprovedBy: reviewer,
+                    reprintApprovedAt: nowStr,
+                    pendingRequestType: null,
+                    pendingRequestReason: null,
+                    pendingDisposition: null,
+                    pendingRequestedBy: null,
+                    pendingRequestedAt: null
+                  };
+                }
+                if (approved && d.pendingRequestType === 'DAMAGE') {
+                  return {
+                    ...d,
+                    status: 'Damaged',
+                    damagedReason: d.pendingRequestReason || undefined,
+                    damagedAt: nowStr,
+                    damagedDisposition: d.pendingDisposition || 'Scrapped & Destroyed under QA Supervision',
+                    reprintApproved: true,
+                    reprintApprovedBy: reviewer,
+                    reprintApprovedAt: nowStr,
+                    pendingRequestType: null,
+                    pendingRequestReason: null,
+                    pendingDisposition: null,
+                    pendingRequestedBy: null,
+                    pendingRequestedAt: null
+                  };
+                }
+                return {
+                  ...d,
+                  pendingRequestType: null,
+                  pendingRequestReason: null,
+                  pendingDisposition: null,
+                  pendingRequestedBy: null,
+                  pendingRequestedAt: null
+                };
+              })
+            };
+          })
+        );
+        return true;
+      }
+    } catch (e) {
+      console.warn('Review drum request failed:', e);
+    }
+    return false;
+  };
+
+  const addTemplate = (data: { name: string; dimension: LabelDimension; changeSummary: string; appearance?: any; fields?: any }) => {
+    const tempId = `tpl_${Date.now()}`;
     const baseElements = templates[0]?.elements || [];
     const newTemplate: LabelTemplate = {
-      id: `tpl_${Date.now()}`,
+      id: tempId,
       name: data.name,
       dimension: data.dimension,
       revision: '1.0',
@@ -1439,6 +1759,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       createdBy: `${currentUser.name} (${currentUser.role})`,
       createdAt: `${new Date().toISOString().split('T')[0]} ${new Date().toTimeString().split(' ')[0]} IST`,
       changeSummary: data.changeSummary || 'Initial new template creation',
+      appearance: data.appearance,
+      fields: data.fields,
       elements: baseElements.map((el) => ({ ...el }))
     };
 
@@ -1447,6 +1769,27 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       newValue: `${data.name} (Rev 1.0, ${data.dimension}")`,
       reason: data.changeSummary || 'New template registered'
     });
+
+    const { orgId, headers } = getApiContext();
+    fetch(`/api/templates/index.php?organization_id=${encodeURIComponent(orgId)}`, {
+      method: 'POST',
+      headers,
+      body: JSON.stringify({
+        name: data.name,
+        dimension: data.dimension,
+        change_summary: data.changeSummary || 'Initial new template creation',
+        ...(data.appearance ? { appearance: data.appearance } : {}),
+        ...(data.fields ? { fields: data.fields } : {}),
+        elements: newTemplate.elements
+      })
+    })
+      .then((res) => res.json())
+      .then((json) => {
+        if (json.success && json.data?.id) {
+          setTemplates((prev) => prev.map((t) => (t.id === tempId ? { ...t, id: json.data.id } : t)));
+        }
+      })
+      .catch((err) => console.warn('Background template create sync error:', err));
   };
 
   const updateTemplate = (templateId: string, updates: Partial<LabelTemplate>) => {
@@ -1463,6 +1806,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   };
 
   const toggleTemplateElement = (templateId: string, elementId: string) => {
+    let syncedPayload: LabelTemplate | null = null;
     setTemplates((prev) =>
       prev.map((t) => {
         if (t.id !== templateId) return t;
@@ -1479,9 +1823,28 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           newValue: `${toggledName}: ${newState ? 'Enabled' : 'Disabled'}`,
           reason: `Element toggle by ${currentUser.name} (${currentUser.role})`
         });
-        return { ...t, elements: updatedElements };
+        syncedPayload = { ...t, elements: updatedElements };
+        return syncedPayload;
       })
     );
+
+    setTimeout(() => {
+      if (!syncedPayload) return;
+      const { orgId, headers } = getApiContext();
+      fetch(`/api/templates/index.php?organization_id=${encodeURIComponent(orgId)}`, {
+        method: 'POST',
+        headers,
+        body: JSON.stringify({
+          id: syncedPayload.id,
+          name: syncedPayload.name,
+          dimension: syncedPayload.dimension,
+          appearance: syncedPayload.appearance,
+          fields: syncedPayload.fields,
+          elements: syncedPayload.elements,
+          change_summary: 'Toggled template element visibility'
+        })
+      }).catch(() => {});
+    }, 0);
   };
 
   const createTemplateRevision = (templateId: string, summary: string, dimension?: LabelDimension) => {
@@ -1490,10 +1853,11 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
     const currentRevNum = parseFloat(source.revision) || 1.0;
     const newRevNum = (currentRevNum + 1.0).toFixed(1);
+    const tempId = `tpl_${Date.now()}`;
 
     const newTemplate: LabelTemplate = {
       ...source,
-      id: `tpl_${Date.now()}`,
+      id: tempId,
       revision: newRevNum,
       dimension: dimension || source.dimension,
       status: 'Draft',
@@ -1510,9 +1874,28 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       newValue: `New Draft Revision ${newRevNum} (${dimension || source.dimension}")`,
       reason: summary
     });
+
+    const { orgId, headers } = getApiContext();
+    fetch(`/api/templates/index.php?action=branch&organization_id=${encodeURIComponent(orgId)}`, {
+      method: 'POST',
+      headers,
+      body: JSON.stringify({
+        id: templateId,
+        change_summary: summary,
+        dimension: dimension || source.dimension
+      })
+    })
+      .then((res) => res.json())
+      .then((json) => {
+        if (json.success && json.data?.id) {
+          setTemplates((prev) => prev.map((t) => (t.id === tempId ? { ...t, id: json.data.id, revision: json.data.revision || t.revision } : t)));
+        }
+      })
+      .catch((err) => console.warn('Background template branch sync error:', err));
   };
 
   const updateTemplateDimension = (templateId: string, dimension: LabelDimension) => {
+    const target = templates.find((t) => t.id === templateId);
     setTemplates((prev) =>
       prev.map((t) => {
         if (t.id !== templateId) return t;
@@ -1524,6 +1907,22 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         return { ...t, dimension };
       })
     );
+    if (target) {
+      const { orgId, headers } = getApiContext();
+      fetch(`/api/templates/index.php?organization_id=${encodeURIComponent(orgId)}`, {
+        method: 'POST',
+        headers,
+        body: JSON.stringify({
+          id: target.id,
+          name: target.name,
+          dimension,
+          appearance: target.appearance,
+          fields: target.fields,
+          elements: target.elements,
+          change_summary: `Dimension changed to ${dimension}"`
+        })
+      }).catch(() => {});
+    }
   };
 
   const submitTemplateForReview = (templateId: string) => {
@@ -1538,14 +1937,21 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         return { ...t, status: 'In Review' as const };
       })
     );
+    const { orgId, headers } = getApiContext();
+    fetch(`/api/templates/index.php?action=submit_review&organization_id=${encodeURIComponent(orgId)}`, {
+      method: 'POST',
+      headers,
+      body: JSON.stringify({ id: templateId })
+    }).catch(() => {});
   };
 
   const approveTemplateRevision = (templateId: string) => {
+    const target = templates.find((t) => t.id === templateId);
     setTemplates((prev) =>
       prev.map((t) => {
         if (t.id !== templateId) {
           // If another revision with same name was effective, make it obsolete!
-          if (t.status === 'Approved/Effective') {
+          if (target && t.name === target.name && t.status === 'Approved/Effective') {
             return { ...t, status: 'Obsolete' as const };
           }
           return t;
@@ -1562,6 +1968,12 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         };
       })
     );
+    const { orgId, headers } = getApiContext();
+    fetch(`/api/templates/index.php?action=approve&organization_id=${encodeURIComponent(orgId)}`, {
+      method: 'POST',
+      headers,
+      body: JSON.stringify({ id: templateId })
+    }).catch((err) => console.warn('Background template approve sync error:', err));
   };
 
   const exportAuditTrailCsv = () => {
@@ -1607,7 +2019,15 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     setAuditLogs(INITIAL_AUDIT_LOGS);
     setLicense(INITIAL_LICENSE);
     setGeneratedSnapshots([]);
-    setCurrentUser(INITIAL_USERS[2]);
+    setCurrentUser({
+      id: 'usr_guest',
+      name: 'Guest User',
+      email: '',
+      role: 'Operator',
+      department: '',
+      permissions: [],
+      status: 'ACTIVE'
+    });
     setActiveTab('dashboard');
   };
 
@@ -1668,11 +2088,15 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         updateBatchDrumsBulk,
         fetchBatches,
         fetchCompanySettings,
+        fetchProducts,
         markDrumDamaged,
         authorizeBatch,
         completeBatch,
         generateDrumLabels,
         reprintDrumLabel,
+        requestDrumReprint,
+        requestDrumDamage,
+        reviewDrumRequest,
         addTemplate,
         updateTemplate,
         toggleTemplateElement,

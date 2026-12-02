@@ -4,20 +4,43 @@
 
 @layer base {
   body {
-    @apply bg-[#f4f6fb] text-slate-800 antialiased font-sans;
+    @apply bg-[#F7F7FB] text-[#030229] antialiased font-sans;
   }
 }
 
 /* Refined scrollbars */
-::-webkit-scrollbar { width: 5px; height: 5px; }
-::-webkit-scrollbar-track { background: #f1f5f9; }
-::-webkit-scrollbar-thumb { background: #c8d0de; border-radius: 10px; }
-::-webkit-scrollbar-thumb:hover { background: #a0aec0; }
+::-webkit-scrollbar { width: 6px; height: 6px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: #D8DBE6; border-radius: 999px; }
+::-webkit-scrollbar-thumb:hover { background: #B8BDCE; }
 
-/* Sidebar active glow */
+/* Base SaaS Sidebar Active Glow */
 .nav-active {
-  background: linear-gradient(90deg, #3b82f6 0%, #6366f1 100%);
-  box-shadow: 0 4px 15px rgba(99, 102, 241, 0.35);
+  background: linear-gradient(90deg, rgba(96, 91, 255, 0.14) 0%, rgba(96, 91, 255, 0.02) 75%, transparent 100%);
+  color: #605BFF;
+  position: relative;
+}
+.nav-active::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 6px;
+  bottom: 6px;
+  width: 3.5px;
+  border-radius: 0 4px 4px 0;
+  background: #605BFF;
+}
+
+/* Floating row card matching Base SaaS Invoice / Customer lists */
+.saas-row-card {
+  background: #ffffff;
+  border-radius: 12px;
+  box-shadow: 0 2px 12px rgba(3, 2, 41, 0.03);
+  transition: transform 0.16s ease, box-shadow 0.16s ease;
+}
+.saas-row-card:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 8px 24px rgba(96, 91, 255, 0.08);
 }
 
 /* Card hover lift */
@@ -26,16 +49,16 @@
 }
 .card-lift:hover {
   transform: translateY(-2px);
-  box-shadow: 0 10px 30px rgba(0,0,0,0.10);
+  box-shadow: 0 10px 30px rgba(96, 91, 255, 0.08);
 }
 
-/* Metric colored sub-cards */
-.metric-pink  { background: linear-gradient(135deg, #fde8f0 0%, #fbcfe8 100%); }
-.metric-teal  { background: linear-gradient(135deg, #d0f4f0 0%, #99f6e4 100%); }
-.metric-green { background: linear-gradient(135deg, #dcfce7 0%, #bbf7d0 100%); }
-.metric-blue  { background: linear-gradient(135deg, #dbeafe 0%, #bfdbfe 100%); }
-.metric-orange{ background: linear-gradient(135deg, #ffedd5 0%, #fed7aa 100%); }
-.metric-purple{ background: linear-gradient(135deg, #ede9fe 0%, #ddd6fe 100%); }
+/* Metric pastel circle helpers */
+.metric-pink  { background: #FFF1EC; }
+.metric-teal  { background: #E9F8F1; }
+.metric-green { background: #E9F8F1; }
+.metric-blue  { background: #EEF4FF; }
+.metric-orange{ background: #FFF8E7; }
+.metric-purple{ background: #EFEFFF; }
 
 /* Badge pulse animation */
 .badge-new {
@@ -46,10 +69,10 @@
   50% { opacity: 0.7; }
 }
 
-/* Modal overlay */
+/* Modal & Drawer overlay */
 .modal-backdrop {
-  backdrop-filter: blur(4px);
-  background: rgba(15, 23, 42, 0.45);
+  backdrop-filter: blur(5px);
+  background: rgba(3, 2, 41, 0.35);
 }
 
 /* Print label media */
@@ -61,4 +84,13 @@
     width: 4in !important; height: 6in !important;
     border: none !important; box-shadow: none !important;
   }
+  #calibration-printable-area, #calibration-printable-area * { visibility: visible; }
+  #calibration-printable-area {
+    position: absolute; left: 0; top: 0;
+    border: 1px solid #000 !important; box-shadow: none !important;
+  }
+  #calibration-printable-area[data-dimension="4x6"] { width: 4in !important; height: 6in !important; }
+  #calibration-printable-area[data-dimension="6x4"] { width: 6in !important; height: 4in !important; }
+  #calibration-printable-area[data-dimension="4x4"] { width: 4in !important; height: 4in !important; }
+  #calibration-printable-area[data-dimension="3x2"] { width: 3in !important; height: 2in !important; }
 }

@@ -26,6 +26,9 @@ try {
     // 1. GET: List All Client Organizations with SLA Stats
     // ------------------------------------------------------------------------
     if ($_SERVER['REQUEST_METHOD'] === 'GET') {
+        $currentUser = authenticateRequest(false);
+        $isSuperAdmin = ($currentUser['role'] ?? '') === 'SuperAdmin';
+
         $stmt = $pdo->query("
             SELECT 
                 o.id,
@@ -48,7 +51,7 @@ try {
 
         $rows = $stmt->fetchAll(PDO::FETCH_ASSOC);
 
-        // Group into clean organization objects
+        // Group into clean organization objects (redact admin emails unless authenticated as SuperAdmin)
         $organizations = [];
         foreach ($rows as $r) {
             $orgId = $r['id'];
@@ -57,14 +60,14 @@ try {
                     'id'                => $r['id'],
                     'name'              => $r['name'],
                     'plantLocation'     => $r['plant_location'],
-                    'contactEmail'      => $r['contact_email'],
+                    'contactEmail'      => $isSuperAdmin ? $r['contact_email'] : '',
                     'gs1Prefix'         => $r['gs1_company_prefix'],
                     'edition'           => $r['edition'],
                     'licenseStatus'     => strtoupper($r['license_status']),
                     'validUntil'        => $r['valid_until'],
                     'totalDrumsPrinted' => (int)$r['total_drums_printed'],
                     'createdAt'         => substr($r['created_at'], 0, 10),
-                    'adminUser'         => $r['admin_email'] ? [
+                    'adminUser'         => ($isSuperAdmin && $r['admin_email']) ? [
                         'id'    => $r['admin_id'],
                         'name'  => $r['admin_name'],
                         'email' => $r['admin_email']
@@ -80,6 +83,10 @@ try {
     // 2. POST: Onboard New Pharmaceutical Enterprise Tenant
     // ------------------------------------------------------------------------
     if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+        $currentUser = authenticateRequest(true);
+        if (($currentUser['role'] ?? '') !== 'SuperAdmin') {
+            sendError('Access Denied: Only Platform SuperAdmin can onboard organizations.', 403);
+        }
         $raw = file_get_contents('php://input');
         $input = json_decode($raw, true);
 
@@ -287,6 +294,10 @@ try {
     // 3. DELETE: Permanently Decommission & Delete Client Organization Tenant
     // ------------------------------------------------------------------------
     if ($_SERVER['REQUEST_METHOD'] === 'DELETE') {
+        $currentUser = authenticateRequest(true);
+        if (($currentUser['role'] ?? '') !== 'SuperAdmin') {
+            sendError('Access Denied: Only Platform SuperAdmin can delete organizations.', 403);
+        }
         $raw = file_get_contents('php://input');
         $input = json_decode($raw, true) ?? [];
         $orgId = trim((string)($input['organization_id'] ?? ($_GET['organization_id'] ?? '')));

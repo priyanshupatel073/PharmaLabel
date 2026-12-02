@@ -134,12 +134,37 @@ function authenticateRequest(bool $exitOnError = true): ?array
         return null;
     }
 
+    $orgId = $userPayload['organization_id'] ?? null;
+    $role  = $userPayload['role'] ?? 'Operator';
+
+    // Live multi-tenant license enforcement for plant users
+    if ($role !== 'SuperAdmin' && !empty($orgId) && function_exists('getDbConnection')) {
+        try {
+            $pdo = getDbConnection();
+            $stmtLic = $pdo->prepare("SELECT license_status, valid_until FROM `organizations` WHERE id = :id LIMIT 1");
+            $stmtLic->execute([':id' => $orgId]);
+            $orgLic = $stmtLic->fetch(PDO::FETCH_ASSOC);
+            if ($orgLic) {
+                $licStatus = strtoupper((string)$orgLic['license_status']);
+                $isExpired = !empty($orgLic['valid_until']) && $orgLic['valid_until'] < date('Y-m-d');
+                if ($licStatus !== 'ACTIVE' || $isExpired) {
+                    sendError(
+                        'License Inactive: Your plant organization license is ' . ($isExpired ? 'EXPIRED' : $licStatus) . '. Contact Platform SuperAdmin.',
+                        403
+                    );
+                }
+            }
+        } catch (Throwable $e) {
+            // Do not crash if DB helper is unavailable in standalone unit context
+        }
+    }
+
     // Standardize user context
     return [
         'id'              => $userPayload['sub'],
         'name'            => $userPayload['name'] ?? '',
         'email'           => $userPayload['email'] ?? '',
-        'role'            => $userPayload['role'] ?? 'Operator',
-        'organization_id' => $userPayload['organization_id'] ?? null
+        'role'            => $role,
+        'organization_id' => $orgId
     ];
 }

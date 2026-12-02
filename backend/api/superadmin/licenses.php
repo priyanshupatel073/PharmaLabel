@@ -14,6 +14,10 @@ require_once __DIR__ . '/../../utils/audit_logger.php';
 require_once __DIR__ . '/../../middleware/auth.php';
 
 try {
+    $currentUser = authenticateRequest(true);
+    if (($currentUser['role'] ?? '') !== 'SuperAdmin') {
+        sendError('Access Denied: SuperAdmin privileges required.', 403);
+    }
     $pdo = getDbConnection();
 
     // GET: List all organizations

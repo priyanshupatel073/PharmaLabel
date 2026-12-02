@@ -32,6 +32,7 @@ export const TemplateDesignerPage: React.FC = () => {
   const {
     templates,
     currentUser,
+    currentOrganization,
     addTemplate,
     updateTemplate,
     toggleTemplateElement,
@@ -146,9 +147,14 @@ export const TemplateDesignerPage: React.FC = () => {
       });
 
       // Background sync to backend database API
-      fetch('/api/templates/index.php', {
+      const orgId = currentOrganization?.id || 'ORG-HARIHAR-265';
+      const token = localStorage.getItem('pharmalabel_token') || localStorage.getItem('token') || '';
+      fetch(`/api/templates/index.php?organization_id=${encodeURIComponent(orgId)}`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: {
+          'Content-Type': 'application/json',
+          ...(token ? { Authorization: `Bearer ${token}` } : {})
+        },
         body: JSON.stringify({
           id: selectedTemplate.id,
           name: formName.trim(),
@@ -163,7 +169,9 @@ export const TemplateDesignerPage: React.FC = () => {
       addTemplate({
         name: formName.trim(),
         dimension: formDimension,
-        changeSummary: formSummary.trim() || 'New template registered'
+        changeSummary: formSummary.trim() || 'New template registered',
+        appearance: formAppearance,
+        fields: formFields
       });
     }
 
@@ -198,6 +206,7 @@ export const TemplateDesignerPage: React.FC = () => {
       storageConditions: 'Store below 25°C in well-closed containers.',
       cautionText: 'FOR PHARMACEUTICAL MANUFACTURING USE ONLY.',
       companyName: companySettings.companyName,
+      companyLogoUrl: companySettings.logoUrl || undefined,
       mfgLicenseNumber: companySettings.mfgLicenseNumber,
       templateRevision: tpl.revision,
       dimension: tpl.dimension,
@@ -239,6 +248,7 @@ export const TemplateDesignerPage: React.FC = () => {
       storageConditions: 'Store below 25°C in well-closed containers.',
       cautionText: 'FOR PHARMACEUTICAL MANUFACTURING USE ONLY.',
       companyName: companySettings.companyName,
+      companyLogoUrl: companySettings.logoUrl || undefined,
       mfgLicenseNumber: companySettings.mfgLicenseNumber,
       templateRevision: selectedTemplate?.revision || '1.0',
       dimension: formDimension,
@@ -262,10 +272,10 @@ export const TemplateDesignerPage: React.FC = () => {
   };
 
   const statusFlow = [
-    { label: 'Draft', color: 'bg-sky-100 text-sky-700 border-sky-200' },
-    { label: 'In Review', color: 'bg-amber-100 text-amber-700 border-amber-200' },
-    { label: 'Approved/Effective', color: 'bg-emerald-100 text-emerald-700 border-emerald-200' },
-    { label: 'Obsolete', color: 'bg-slate-100 text-slate-500 border-slate-200' }
+    { label: 'Draft', color: 'bg-[#EEF4FF] text-[#3A7AFE]' },
+    { label: 'In Review', color: 'bg-[#FFF8E7] text-[#D97706]' },
+    { label: 'Approved/Effective', color: 'bg-[#E7F6EC] text-[#2B9A58]' },
+    { label: 'Obsolete', color: 'bg-[#F7F7F8] text-[#6E7191]' }
   ];
 
   return (
@@ -275,18 +285,18 @@ export const TemplateDesignerPage: React.FC = () => {
         subtitle="Manage validated thermal label formats with immutable revision control. Only Approved/Effective templates can be used in production printing."
         badge={{ label: `${templates.length} Revisions`, color: 'purple' }}
         action={
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2.5">
             {currentUser.role !== 'Operator' && (
               <PrimaryBtn
                 icon={<Plus className="w-4 h-4" />}
                 onClick={openNewDesignerModal}
               >
-                + New Template
+                New Template
               </PrimaryBtn>
             )}
             {selectedTemplate && selectedTemplate.status === 'Approved/Effective' && (
               <SecondaryBtn
-                icon={<GitBranch className="w-4 h-4" />}
+                icon={<GitBranch className="w-4 h-4 text-[#605BFF]" />}
                 onClick={() => {
                   setNewDimension(selectedTemplate.dimension);
                   setIsRevisionModalOpen(true);
@@ -301,20 +311,20 @@ export const TemplateDesignerPage: React.FC = () => {
 
       {/* Lifecycle Status Flow Banner */}
       <Card className="!p-4">
-        <div className="flex items-center gap-2 flex-wrap">
-          <span className="text-[10px] font-bold uppercase tracking-widest text-slate-500 mr-2">
+        <div className="flex items-center gap-2.5 flex-wrap">
+          <span className="text-[11px] font-bold uppercase tracking-wider text-[#6E7191] mr-1">
             Revision Lifecycle:
           </span>
           {statusFlow.map((s, i) => (
             <React.Fragment key={s.label}>
-              <span className={`inline-flex items-center px-2.5 py-1 rounded-full text-[11px] font-semibold border ${s.color}`}>
+              <span className={`inline-flex items-center px-3 py-1 rounded-full text-[11.5px] font-semibold ${s.color}`}>
                 {s.label}
               </span>
-              {i < statusFlow.length - 1 && <span className="text-slate-300 font-bold">→</span>}
+              {i < statusFlow.length - 1 && <span className="text-[#9CA3AF] font-bold">→</span>}
             </React.Fragment>
           ))}
-          <span className="ml-auto text-[10px] text-slate-400 italic">
-            Editing an Approved template always creates a new Draft — never modifies in-place.
+          <span className="ml-auto text-[11px] text-[#9CA3AF]">
+            Editing an Approved template always branches into a new Draft — never modifies in-place.
           </span>
         </div>
       </Card>
@@ -323,31 +333,31 @@ export const TemplateDesignerPage: React.FC = () => {
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         {/* Left Column: Template Versions List */}
         <div className="lg:col-span-1 space-y-3">
-          <div className="flex items-center gap-2 mb-1">
-            <Layers className="w-4 h-4 text-slate-400" />
-            <h3 className="text-xs font-bold uppercase tracking-wider text-slate-500">
+          <div className="flex items-center gap-2 mb-1 px-1">
+            <Layers className="w-4 h-4 text-[#605BFF]" />
+            <h3 className="text-xs font-bold uppercase tracking-wider text-[#6E7191]">
               Registered Revisions
             </h3>
           </div>
-          <div className="space-y-2">
+          <div className="space-y-2.5">
             {templates.map((tpl) => {
               const isSelected = selectedTemplate?.id === tpl.id;
               return (
                 <div
                   key={tpl.id}
                   onClick={() => setSelectedId(tpl.id)}
-                  className={`p-4 rounded-2xl cursor-pointer transition-all duration-150 group shadow-xs ${
+                  className={`p-4 rounded-[16px] cursor-pointer transition-all duration-150 ${
                     isSelected
-                      ? 'bg-indigo-50/90 border-2 border-indigo-500 shadow-sm ring-1 ring-indigo-500/20'
-                      : 'bg-white hover:border-slate-300 hover:shadow-card border border-slate-200 text-slate-900'
+                      ? 'bg-[#F4F3FF] ring-2 ring-[#605BFF] shadow-[0_8px_24px_rgba(96,91,255,0.10)]'
+                      : 'bg-white shadow-[0_6px_24px_rgba(11,16,38,0.03)] hover:shadow-[0_10px_28px_rgba(11,16,38,0.06)]'
                   }`}
                 >
                   <div className="flex items-start justify-between gap-2">
                     <div>
-                      <div className={`font-bold text-sm ${isSelected ? 'text-indigo-950 font-black' : 'text-slate-900'}`}>
+                      <div className={`font-bold text-[14px] ${isSelected ? 'text-[#605BFF]' : 'text-[#030229]'}`}>
                         {tpl.name}
                       </div>
-                      <div className={`font-mono text-xs mt-1 font-bold ${isSelected ? 'text-indigo-700' : 'text-slate-600'}`}>
+                      <div className={`font-mono text-xs mt-1 font-semibold ${isSelected ? 'text-[#605BFF]' : 'text-[#6E7191]'}`}>
                         Rev {tpl.revision} · {tpl.dimension}&quot;
                       </div>
                     </div>
@@ -355,8 +365,8 @@ export const TemplateDesignerPage: React.FC = () => {
                   </div>
                   {tpl.changeSummary && (
                     <div
-                      className={`text-[11px] italic mt-2.5 pt-2 border-t font-semibold ${
-                        isSelected ? 'border-indigo-200 text-indigo-900' : 'border-slate-200 text-slate-600'
+                      className={`text-[11.5px] italic mt-2.5 pt-2.5 border-t ${
+                        isSelected ? 'border-[#605BFF]/15 text-[#030229]' : 'border-slate-100 text-[#6E7191]'
                       }`}
                     >
                       &quot;{tpl.changeSummary}&quot;
@@ -369,30 +379,30 @@ export const TemplateDesignerPage: React.FC = () => {
         </div>
 
         {/* Right Column: Template Inspector */}
-        <div className="lg:col-span-2 space-y-4">
+        <div className="lg:col-span-2 space-y-5">
           {selectedTemplate ? (
             <>
               {/* Top Card: Identity + Actions */}
-              <Card className="!p-5">
+              <Card>
                 <div className="flex flex-col sm:flex-row sm:items-start justify-between pb-4 border-b border-slate-100 gap-3">
                   <div>
-                    <div className="flex items-center gap-2 flex-wrap">
-                      <h3 className="text-base font-extrabold text-slate-900">
+                    <div className="flex items-center gap-2.5 flex-wrap">
+                      <h3 className="text-[17px] font-bold text-[#030229]">
                         {selectedTemplate.name}
                       </h3>
                       <StatusBadge status={selectedTemplate.status} />
                     </div>
-                    <div className="text-xs text-slate-500 font-mono mt-1 flex items-center gap-3 flex-wrap">
-                      <span>Rev <strong className="text-slate-800">{selectedTemplate.revision}</strong></span>
+                    <div className="text-xs text-[#6E7191] font-mono mt-1.5 flex items-center gap-3 flex-wrap">
+                      <span>Rev <strong className="text-[#030229]">{selectedTemplate.revision}</strong></span>
                       <span>·</span>
                       {selectedTemplate.status === 'Draft' &&
                       (currentUser.role === 'Admin' || currentUser.role === 'SuperAdmin' || currentUser.role === 'Supervisor') ? (
-                        <span className="inline-flex items-center gap-1.5 bg-indigo-50 border border-indigo-200 px-2 py-0.5 rounded-lg text-xs font-bold text-indigo-900">
+                        <span className="inline-flex items-center gap-1.5 bg-[#EFEFFF] px-2.5 py-1 rounded-[8px] text-xs font-semibold text-[#605BFF]">
                           Dimension:
                           <select
                             value={selectedTemplate.dimension}
                             onChange={(e) => updateTemplateDimension(selectedTemplate.id, e.target.value as LabelDimension)}
-                            className="bg-white border border-indigo-300 rounded px-1.5 py-0.5 text-xs text-indigo-950 font-mono font-bold focus:outline-none cursor-pointer"
+                            className="bg-white border border-[#605BFF]/25 rounded-[6px] px-2 py-0.5 text-xs text-[#030229] font-mono font-bold focus:outline-none cursor-pointer"
                           >
                             <option value="4x6">4 × 6&quot; (Standard Drum)</option>
                             <option value="6x4">6 × 4&quot; (Wide Shipper)</option>
@@ -401,7 +411,7 @@ export const TemplateDesignerPage: React.FC = () => {
                           </select>
                         </span>
                       ) : (
-                        <span>Dimension: <strong className="text-slate-800">{selectedTemplate.dimension} inches</strong></span>
+                        <span>Dimension: <strong className="text-[#030229]">{selectedTemplate.dimension} inches</strong></span>
                       )}
                       <span>·</span>
                       <span>Created: {selectedTemplate.createdAt}</span>
@@ -410,7 +420,7 @@ export const TemplateDesignerPage: React.FC = () => {
 
                   <div className="flex items-center gap-2 shrink-0 flex-wrap">
                     <SecondaryBtn
-                      icon={<Eye className="w-4 h-4" />}
+                      icon={<Eye className="w-4 h-4 text-[#605BFF]" />}
                       onClick={() => handleOpenPreview(selectedTemplate)}
                     >
                       Watermarked Preview
@@ -421,7 +431,6 @@ export const TemplateDesignerPage: React.FC = () => {
                       <PrimaryBtn
                         icon={<Edit3 className="w-4 h-4" />}
                         onClick={() => openEditDesignerModal(selectedTemplate)}
-                        className="bg-blue-600 hover:bg-blue-700"
                       >
                         Designer Studio (2-Tab)
                       </PrimaryBtn>
@@ -430,7 +439,7 @@ export const TemplateDesignerPage: React.FC = () => {
                     {/* Submit for QA Review */}
                     {selectedTemplate.status === 'Draft' && currentUser.role === 'Admin' && (
                       <SecondaryBtn
-                        icon={<Send className="w-4 h-4" />}
+                        icon={<Send className="w-4 h-4 text-[#605BFF]" />}
                         onClick={() => submitTemplateForReview(selectedTemplate.id)}
                       >
                         Submit to QA
@@ -439,68 +448,67 @@ export const TemplateDesignerPage: React.FC = () => {
 
                     {/* Awaiting QA Approval */}
                     {selectedTemplate.status === 'In Review' && currentUser.role === 'Admin' && (
-                      <span className="inline-flex items-center gap-1.5 px-3 py-2 bg-amber-50 text-amber-900 border border-amber-300 rounded-xl text-xs font-bold shadow-xs">
-                        <Clock className="w-3.5 h-3.5 text-amber-600" /> Awaiting QA Approval
+                      <span className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-[#FFF8E7] text-[#D97706] rounded-[10px] text-xs font-bold">
+                        <Clock className="w-3.5 h-3.5" /> Awaiting QA Approval
                       </span>
                     )}
 
                     {/* QA Supervisor Approve Button */}
                     {(selectedTemplate.status === 'In Review' || selectedTemplate.status === 'Draft') &&
                       (currentUser.role === 'Supervisor' || currentUser.role === 'SuperAdmin') && (
-                        <PrimaryBtn
-                          icon={<ShieldCheck className="w-4 h-4" />}
+                        <button
+                          type="button"
                           onClick={() => approveTemplateRevision(selectedTemplate.id)}
-                          style={{ backgroundColor: '#059669', color: '#ffffff' }}
-                          className="bg-emerald-600 hover:bg-emerald-700 border-emerald-700 shadow-sm"
+                          className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-[10px] bg-[#2B9A58] hover:bg-[#238249] text-white text-[13px] font-semibold transition active:scale-[0.98]"
                         >
-                          Approve for Production
-                        </PrimaryBtn>
+                          <ShieldCheck className="w-4 h-4" /> Approve for Production
+                        </button>
                       )}
                   </div>
                 </div>
 
                 {/* Appearance & 17 Fields Summary Pills */}
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-3 mt-4 pt-3 border-t border-slate-100 text-xs">
-                  <div className="p-3 rounded-xl bg-slate-50 border border-slate-200">
-                    <div className="flex items-center justify-between mb-1">
-                      <span className="font-bold text-slate-800 flex items-center gap-1.5">
-                        <Palette className="w-3.5 h-3.5 text-blue-600" /> Appearance & Size
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mt-4 pt-3 text-xs">
+                  <div className="p-4 rounded-[14px] bg-[#F7F7FB]">
+                    <div className="flex items-center justify-between mb-2">
+                      <span className="font-bold text-[#030229] flex items-center gap-2">
+                        <Palette className="w-4 h-4 text-[#605BFF]" /> Appearance & Size
                       </span>
-                      <span className="text-[10px] font-mono font-bold bg-blue-100 text-blue-800 px-1.5 py-0.5 rounded">
+                      <span className="text-[10.5px] font-mono font-bold bg-[#EEF4FF] text-[#3A7AFE] px-2.5 py-0.5 rounded-full">
                         {selectedTemplate.appearance?.labelMode === 'preprinted' ? 'Pre-Printed' : 'Full Label'}
                       </span>
                     </div>
-                    <div className="text-[11px] text-slate-600 space-y-0.5">
-                      <div>Header Font: <strong>{selectedTemplate.appearance?.headerFontSizePt || 16}pt</strong> · Body Font: <strong>{selectedTemplate.appearance?.bodyFontSizePt || 10}pt</strong></div>
-                      <div>Expiry Field: <strong>{selectedTemplate.appearance?.expiryType || 'EXPIRY'}</strong> · Format: <strong>{selectedTemplate.appearance?.expiryDateFormat || 'DD/MM/YYYY'}</strong></div>
-                      <div className="flex items-center gap-2 mt-1">
+                    <div className="text-[12px] text-[#6E7191] space-y-1">
+                      <div>Header Font: <strong className="text-[#030229]">{selectedTemplate.appearance?.headerFontSizePt || 16}pt</strong> · Body Font: <strong className="text-[#030229]">{selectedTemplate.appearance?.bodyFontSizePt || 10}pt</strong></div>
+                      <div>Expiry Field: <strong className="text-[#030229]">{selectedTemplate.appearance?.expiryType || 'EXPIRY'}</strong> · Format: <strong className="text-[#030229]">{selectedTemplate.appearance?.expiryDateFormat || 'DD/MM/YYYY'}</strong></div>
+                      <div className="flex items-center gap-2 pt-0.5">
                         <span>Header Color:</span>
                         <span
-                          className="w-4 h-4 rounded-full border border-slate-300 inline-block shrink-0 shadow-xs"
+                          className="w-4 h-4 rounded-full border border-slate-200 inline-block shrink-0"
                           style={{ backgroundColor: selectedTemplate.appearance?.headerBgColor || '#0b2b52' }}
                         />
-                        <span className="font-mono text-[10px]">{selectedTemplate.appearance?.headerBgColor || '#0b2b52'}</span>
+                        <span className="font-mono text-[11px] text-[#030229]">{selectedTemplate.appearance?.headerBgColor || '#0b2b52'}</span>
                       </div>
                     </div>
                   </div>
 
-                  <div className="p-3 rounded-xl bg-slate-50 border border-slate-200">
-                    <div className="flex items-center justify-between mb-1">
-                      <span className="font-bold text-slate-800 flex items-center gap-1.5">
-                        <ListOrdered className="w-3.5 h-3.5 text-indigo-600" /> Pharma Fields (17)
+                  <div className="p-4 rounded-[14px] bg-[#F7F7FB]">
+                    <div className="flex items-center justify-between mb-2">
+                      <span className="font-bold text-[#030229] flex items-center gap-2">
+                        <ListOrdered className="w-4 h-4 text-[#605BFF]" /> Pharma Fields (17)
                       </span>
-                      <span className="text-[10px] font-mono font-bold bg-indigo-100 text-indigo-800 px-1.5 py-0.5 rounded">
+                      <span className="text-[10.5px] font-mono font-bold bg-[#EFEFFF] text-[#605BFF] px-2.5 py-0.5 rounded-full">
                         {(selectedTemplate.fields || DEFAULT_PHARMA_FIELDS).filter((f) => f.included).length}/17 Included
                       </span>
                     </div>
-                    <div className="text-[11px] text-slate-600 space-y-0.5">
+                    <div className="text-[12px] text-[#6E7191] space-y-1">
                       <div>
-                        Mandatory Fields: <strong>{(selectedTemplate.fields || DEFAULT_PHARMA_FIELDS).filter((f) => f.mandatory).length} (★ Protected)</strong>
+                        Mandatory Fields: <strong className="text-[#030229]">{(selectedTemplate.fields || DEFAULT_PHARMA_FIELDS).filter((f) => f.mandatory).length} (★ Protected)</strong>
                       </div>
                       <div>
-                        Custom Overrides Configured: <strong>{(selectedTemplate.fields || DEFAULT_PHARMA_FIELDS).filter((f) => !!f.customLabelOverride).length}</strong>
+                        Custom Overrides Configured: <strong className="text-[#030229]">{(selectedTemplate.fields || DEFAULT_PHARMA_FIELDS).filter((f) => !!f.customLabelOverride).length}</strong>
                       </div>
-                      <div className="text-[10px] text-slate-500 italic mt-1">
+                      <div className="text-[11px] text-[#9CA3AF] pt-0.5">
                         Click &quot;Designer Studio (2-Tab)&quot; to edit headers, overrides &amp; ordering.
                       </div>
                     </div>
@@ -508,34 +516,32 @@ export const TemplateDesignerPage: React.FC = () => {
                 </div>
 
                 {/* Legacy Layout Elements Grid */}
-                <div className="mt-4 pt-3 border-t border-slate-100">
-                  <div className="flex items-center justify-between mb-2">
-                    <div className="flex items-center gap-1.5 text-xs font-bold text-slate-600 uppercase">
-                      <Tag className="w-3.5 h-3.5 text-slate-400" />
-                      <span>Element Toggles</span>
-                    </div>
+                <div className="mt-5 pt-4 border-t border-slate-100">
+                  <div className="flex items-center gap-2 mb-3 text-xs font-bold text-[#6E7191] uppercase tracking-wider">
+                    <Tag className="w-3.5 h-3.5 text-[#605BFF]" />
+                    <span>Element Toggles</span>
                   </div>
-                  <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 text-xs">
+                  <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5 text-xs">
                     {selectedTemplate.elements.map((el) => (
                       <div
                         key={el.id}
-                        className={`p-2 rounded-lg border flex items-center justify-between ${
-                          el.enabled ? 'bg-white border-slate-200' : 'bg-slate-100 text-slate-400 line-through'
+                        className={`p-2.5 rounded-[10px] flex items-center justify-between transition ${
+                          el.enabled ? 'bg-[#F7F7FB] text-[#030229]' : 'bg-[#F7F7F8]/60 text-[#9CA3AF] line-through'
                         }`}
                       >
-                        <span className="font-medium truncate mr-1">{el.name}</span>
+                        <span className="font-medium truncate mr-2">{el.name}</span>
                         {selectedTemplate.status !== 'Approved/Effective' ? (
                           <button
                             type="button"
                             onClick={() => toggleTemplateElement(selectedTemplate.id, el.id)}
-                            className={`text-[9px] font-bold px-1.5 py-0.5 rounded-full ${
-                              el.enabled ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-200 text-slate-600'
+                            className={`text-[10px] font-bold px-2 py-0.5 rounded-full transition ${
+                              el.enabled ? 'bg-[#E7F6EC] text-[#2B9A58]' : 'bg-white text-[#6E7191]'
                             }`}
                           >
                             {el.enabled ? 'ON' : 'OFF'}
                           </button>
                         ) : (
-                          <span className={`text-[9px] font-bold px-1.5 py-0.5 rounded-full ${el.enabled ? 'bg-emerald-50 text-emerald-700' : 'bg-slate-200 text-slate-500'}`}>
+                          <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${el.enabled ? 'bg-[#E7F6EC] text-[#2B9A58]' : 'bg-white text-[#9CA3AF]'}`}>
                             {el.enabled ? 'ON' : 'OFF'}
                           </span>
                         )}
@@ -546,28 +552,28 @@ export const TemplateDesignerPage: React.FC = () => {
               </Card>
 
               {/* Compliance Note */}
-              <div className="bg-amber-50 p-4 rounded-xl border border-amber-200 text-xs text-amber-800 flex items-start gap-2.5">
-                <AlertCircle className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
+              <div className="bg-[#FFF8E7] border-l-4 border-l-[#D97706] p-4 rounded-[14px] text-[12.5px] text-[#030229] flex items-start gap-3">
+                <AlertCircle className="w-4 h-4 text-[#D97706] shrink-0 mt-0.5" />
                 <p>
-                  <strong>Strict Immutability Rule (21 CFR Part 11):</strong> Approved revisions cannot be modified in-place. Any layout change automatically branches into a new <strong>Draft</strong> revision, ensuring all historical batch records retain their original printing configuration.
+                  <strong>Strict Immutability Rule (21 CFR Part 11):</strong> <span className="text-[#6E7191]">Approved revisions cannot be modified in-place. Any layout change automatically branches into a new <strong className="text-[#030229]">Draft</strong> revision, ensuring all historical batch records retain their original printing configuration.</span>
                 </p>
               </div>
 
               {/* GS1 Compliance Card */}
-              <div className="bg-gradient-to-r from-slate-800 to-slate-900 rounded-2xl p-5 text-white">
-                <div className="flex items-center gap-2 mb-3">
-                  <Zap className="w-4 h-4 text-amber-400" />
-                  <h4 className="text-xs font-bold uppercase tracking-wider text-slate-300">GS1 / Regulatory Data Elements</h4>
+              <div className="bg-[#030229] rounded-[16px] p-5 text-white shadow-[0_12px_30px_rgba(3,2,41,0.12)]">
+                <div className="flex items-center gap-2 mb-3.5">
+                  <Zap className="w-4 h-4 text-[#FFD66B]" />
+                  <h4 className="text-xs font-bold uppercase tracking-wider text-white/75">GS1 / Regulatory Data Elements</h4>
                 </div>
-                <div className="grid grid-cols-2 gap-3 text-xs">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
                   {[
                     { label: 'Application ID (AI)', value: '(00) Serial Shipping Container Code' },
                     { label: 'Barcode Standard', value: 'GS1-128 (Code 128C)' },
                     { label: '2D Symbology', value: 'GS1 DataMatrix ECC 200' },
                     { label: 'SSCC Structure', value: 'Ext(1) + Prefix(7) + Serial(9) + Check(1) = 18 digits' }
                   ].map((item) => (
-                    <div key={item.label} className="p-2.5 rounded-lg bg-white/5 border border-white/10">
-                      <div className="text-[10px] text-slate-400 uppercase tracking-wider">{item.label}</div>
+                    <div key={item.label} className="p-3 rounded-[12px] bg-white/5 border border-white/10">
+                      <div className="text-[10px] text-white/55 uppercase tracking-wider">{item.label}</div>
                       <div className="font-mono font-semibold text-white mt-0.5">{item.value}</div>
                     </div>
                   ))}
@@ -575,7 +581,7 @@ export const TemplateDesignerPage: React.FC = () => {
               </div>
             </>
           ) : (
-            <Card className="p-12 text-center text-slate-400 text-sm">
+            <Card className="p-12 text-center text-[#9CA3AF] text-sm">
               <FileCode className="w-10 h-10 mx-auto mb-3 text-slate-200" />
               Select a template revision to inspect.
             </Card>
@@ -584,7 +590,7 @@ export const TemplateDesignerPage: React.FC = () => {
       </div>
 
       {/* ========================================================================= */}
-      {/* 2-TAB TEMPLATE DESIGNER MODAL (PDF Pages 21 & 22) */}
+      {/* 2-TAB TEMPLATE DESIGNER MODAL */}
       {/* ========================================================================= */}
       {isDesignerModalOpen && (
         <Modal
@@ -593,53 +599,53 @@ export const TemplateDesignerPage: React.FC = () => {
           subtitle="Configure thermal physical stock, typography, header colors, 17 pharma fields, and custom label overrides."
           maxW="max-w-4xl"
         >
-          <form onSubmit={handleSaveDesigner} className="space-y-4">
-            {/* Modal Tabs Header (PDF Pages 21 & 22) */}
-            <div className="flex items-center gap-2 border-b border-slate-200 pb-2">
-              <button
-                type="button"
-                onClick={() => setDesignerModalTab('appearance')}
-                className={`flex items-center gap-2 px-4 py-2 text-xs font-bold rounded-xl transition ${
-                  designerModalTab === 'appearance'
-                    ? 'bg-[#0b2b52] text-white shadow-xs'
-                    : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
-                }`}
-              >
-                <Palette className="w-3.5 h-3.5" />
-                Tab 1: Appearance &amp; Size
-              </button>
-
-              <button
-                type="button"
-                onClick={() => setDesignerModalTab('fields')}
-                className={`flex items-center gap-2 px-4 py-2 text-xs font-bold rounded-xl transition ${
-                  designerModalTab === 'fields'
-                    ? 'bg-[#0b2b52] text-white shadow-xs'
-                    : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
-                }`}
-              >
-                <ListOrdered className="w-3.5 h-3.5" />
-                Tab 2: Fields &amp; Order (17 Fields)
-              </button>
-
-              <div className="ml-auto">
+          <form onSubmit={handleSaveDesigner} className="space-y-5">
+            {/* Modal Tabs Header */}
+            <div className="flex items-center justify-between flex-wrap gap-3">
+              <div className="inline-flex bg-[#F7F7F8] p-1 rounded-[12px] gap-1">
                 <button
                   type="button"
-                  onClick={handlePreviewFromModal}
-                  className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-blue-50 text-blue-700 hover:bg-blue-100 text-xs font-bold border border-blue-200 transition"
+                  onClick={() => setDesignerModalTab('appearance')}
+                  className={`flex items-center gap-2 px-4 py-2 text-xs font-semibold rounded-[10px] transition ${
+                    designerModalTab === 'appearance'
+                      ? 'bg-white text-[#030229] shadow-[0_2px_8px_rgba(11,16,38,0.06)]'
+                      : 'text-[#6E7191] hover:text-[#030229]'
+                  }`}
                 >
-                  <Eye className="w-3.5 h-3.5" />
-                  Live Preview
+                  <Palette className={`w-3.5 h-3.5 ${designerModalTab === 'appearance' ? 'text-[#605BFF]' : ''}`} />
+                  Tab 1: Appearance &amp; Size
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => setDesignerModalTab('fields')}
+                  className={`flex items-center gap-2 px-4 py-2 text-xs font-semibold rounded-[10px] transition ${
+                    designerModalTab === 'fields'
+                      ? 'bg-white text-[#030229] shadow-[0_2px_8px_rgba(11,16,38,0.06)]'
+                      : 'text-[#6E7191] hover:text-[#030229]'
+                  }`}
+                >
+                  <ListOrdered className={`w-3.5 h-3.5 ${designerModalTab === 'fields' ? 'text-[#605BFF]' : ''}`} />
+                  Tab 2: Fields &amp; Order (17 Fields)
                 </button>
               </div>
+
+              <button
+                type="button"
+                onClick={handlePreviewFromModal}
+                className="flex items-center gap-1.5 px-3.5 py-2 rounded-[10px] bg-[#EFEFFF] text-[#605BFF] hover:bg-[#605BFF] hover:text-white text-xs font-semibold transition"
+              >
+                <Eye className="w-3.5 h-3.5" />
+                Live Preview
+              </button>
             </div>
 
-            {/* TAB 1: APPEARANCE & SIZE (PDF Page 21) */}
+            {/* TAB 1: APPEARANCE & SIZE */}
             {designerModalTab === 'appearance' && (
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
                 {/* Left Column: Physical Stock & Dimensions */}
-                <div className="space-y-3 p-3.5 rounded-xl bg-slate-50 border border-slate-200">
-                  <h4 className="font-bold text-slate-800 uppercase tracking-wider text-[11px] pb-1 border-b border-slate-200">
+                <div className="space-y-3.5 p-4 rounded-[14px] bg-[#F7F7FB]">
+                  <h4 className="font-bold text-[#030229] uppercase tracking-wider text-[11px] pb-2 border-b border-slate-200/60">
                     Physical Stock &amp; Dimensions
                   </h4>
 
@@ -686,46 +692,46 @@ export const TemplateDesignerPage: React.FC = () => {
                   </FormField>
 
                   {/* Border and Layout Checkboxes */}
-                  <div className="pt-2 border-t border-slate-200 space-y-2">
-                    <label className="flex items-center gap-2 cursor-pointer">
+                  <div className="pt-2.5 border-t border-slate-200/60 space-y-2.5">
+                    <label className="flex items-center gap-2.5 cursor-pointer">
                       <input
                         type="checkbox"
                         checked={formAppearance.showHeaderBar}
                         onChange={(e) => setFormAppearance({ ...formAppearance, showHeaderBar: e.target.checked })}
-                        className="rounded border-slate-300 text-blue-600 focus:ring-blue-500"
+                        className="rounded border-slate-300 text-[#605BFF] focus:ring-[#605BFF]"
                       />
-                      <span className="font-semibold text-slate-700">Show Company Header Bar on label</span>
+                      <span className="font-semibold text-[#030229]">Show Company Header Bar on label</span>
                     </label>
 
-                    <label className="flex items-center gap-2 cursor-pointer">
+                    <label className="flex items-center gap-2.5 cursor-pointer">
                       <input
                         type="checkbox"
                         checked={formAppearance.showOuterBorder}
                         onChange={(e) => setFormAppearance({ ...formAppearance, showOuterBorder: e.target.checked })}
-                        className="rounded border-slate-300 text-blue-600 focus:ring-blue-500"
+                        className="rounded border-slate-300 text-[#605BFF] focus:ring-[#605BFF]"
                       />
-                      <span className="font-semibold text-slate-700">Show Outer Border on label sticker</span>
+                      <span className="font-semibold text-[#030229]">Show Outer Border on label sticker</span>
                     </label>
 
-                    <label className="flex items-center gap-2 cursor-pointer">
+                    <label className="flex items-center gap-2.5 cursor-pointer">
                       <input
                         type="checkbox"
                         checked={formAppearance.show2DBarcode}
                         onChange={(e) => setFormAppearance({ ...formAppearance, show2DBarcode: e.target.checked })}
-                        className="rounded border-slate-300 text-blue-600 focus:ring-blue-500"
+                        className="rounded border-slate-300 text-[#605BFF] focus:ring-[#605BFF]"
                       />
-                      <span className="font-semibold text-slate-700">Show 2D DataMatrix along with GS1-128 linear barcode</span>
+                      <span className="font-semibold text-[#030229]">Show 2D DataMatrix along with GS1-128 linear barcode</span>
                     </label>
                   </div>
                 </div>
 
                 {/* Right Column: Typography, Date Formats & Header Colors */}
-                <div className="space-y-3 p-3.5 rounded-xl bg-slate-50 border border-slate-200">
-                  <h4 className="font-bold text-slate-800 uppercase tracking-wider text-[11px] pb-1 border-b border-slate-200">
+                <div className="space-y-3.5 p-4 rounded-[14px] bg-[#F7F7FB]">
+                  <h4 className="font-bold text-[#030229] uppercase tracking-wider text-[11px] pb-2 border-b border-slate-200/60">
                     Typography, Date Formats &amp; Colors
                   </h4>
 
-                  <div className="grid grid-cols-2 gap-2">
+                  <div className="grid grid-cols-2 gap-2.5">
                     <FormField label="Header Font (pt)">
                       <Select
                         value={formAppearance.headerFontSizePt.toString()}
@@ -763,10 +769,10 @@ export const TemplateDesignerPage: React.FC = () => {
                       <button
                         type="button"
                         onClick={() => setFormAppearance({ ...formAppearance, expiryType: 'EXPIRY' })}
-                        className={`py-1.5 px-3 rounded-lg border font-bold text-center transition ${
+                        className={`py-2 px-3 rounded-[10px] font-bold text-center transition ${
                           formAppearance.expiryType === 'EXPIRY'
-                            ? 'bg-blue-600 text-white border-blue-600 shadow-xs'
-                            : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-50'
+                            ? 'bg-[#605BFF] text-white'
+                            : 'bg-white text-[#030229] hover:bg-[#EFEFFF]'
                         }`}
                       >
                         EXPIRY DATE
@@ -774,10 +780,10 @@ export const TemplateDesignerPage: React.FC = () => {
                       <button
                         type="button"
                         onClick={() => setFormAppearance({ ...formAppearance, expiryType: 'RETEST' })}
-                        className={`py-1.5 px-3 rounded-lg border font-bold text-center transition ${
+                        className={`py-2 px-3 rounded-[10px] font-bold text-center transition ${
                           formAppearance.expiryType === 'RETEST'
-                            ? 'bg-blue-600 text-white border-blue-600 shadow-xs'
-                            : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-50'
+                            ? 'bg-[#605BFF] text-white'
+                            : 'bg-white text-[#030229] hover:bg-[#EFEFFF]'
                         }`}
                       >
                         RETEST DATE
@@ -785,7 +791,7 @@ export const TemplateDesignerPage: React.FC = () => {
                     </div>
                   </FormField>
 
-                  <div className="grid grid-cols-2 gap-2">
+                  <div className="grid grid-cols-2 gap-2.5">
                     <FormField label="Mfg Date Format">
                       <Select
                         value={formAppearance.mfgDateFormat}
@@ -817,28 +823,28 @@ export const TemplateDesignerPage: React.FC = () => {
 
                   {/* Header Background Color Picker */}
                   <div>
-                    <label className="block text-[11px] font-bold text-slate-700 mb-1">
+                    <label className="block text-[11px] font-semibold text-[#030229] mb-1.5">
                       Header Bar Background Color
                     </label>
-                    <div className="flex items-center gap-2">
+                    <div className="flex items-center gap-2.5">
                       <input
                         type="color"
                         value={formAppearance.headerBgColor}
                         onChange={(e) => setFormAppearance({ ...formAppearance, headerBgColor: e.target.value })}
-                        className="w-8 h-8 rounded-lg border border-slate-300 p-0.5 cursor-pointer shrink-0"
+                        className="w-8 h-8 rounded-[8px] border border-slate-200 p-0.5 cursor-pointer shrink-0 bg-white"
                       />
                       <Input
                         value={formAppearance.headerBgColor}
                         onChange={(e) => setFormAppearance({ ...formAppearance, headerBgColor: e.target.value })}
-                        className="font-mono text-xs w-28 uppercase"
+                        className="font-mono text-xs w-28 uppercase bg-white"
                       />
-                      <div className="flex items-center gap-1">
+                      <div className="flex items-center gap-1.5">
                         {['#0b2b52', '#1e40af', '#000000', '#0f766e', '#1e293b'].map((hex) => (
                           <button
                             key={hex}
                             type="button"
                             onClick={() => setFormAppearance({ ...formAppearance, headerBgColor: hex })}
-                            className="w-5 h-5 rounded-full border border-slate-300 shadow-xs transition hover:scale-110"
+                            className="w-5 h-5 rounded-full border border-slate-200 transition hover:scale-110"
                             style={{ backgroundColor: hex }}
                             title={hex}
                           />
@@ -849,28 +855,28 @@ export const TemplateDesignerPage: React.FC = () => {
 
                   {/* Header Text Font Color */}
                   <div>
-                    <label className="block text-[11px] font-bold text-slate-700 mb-1">
+                    <label className="block text-[11px] font-semibold text-[#030229] mb-1.5">
                       Header Bar Text Color
                     </label>
-                    <div className="flex items-center gap-2">
+                    <div className="flex items-center gap-2.5">
                       <input
                         type="color"
                         value={formAppearance.headerFontColor}
                         onChange={(e) => setFormAppearance({ ...formAppearance, headerFontColor: e.target.value })}
-                        className="w-8 h-8 rounded-lg border border-slate-300 p-0.5 cursor-pointer shrink-0"
+                        className="w-8 h-8 rounded-[8px] border border-slate-200 p-0.5 cursor-pointer shrink-0 bg-white"
                       />
                       <Input
                         value={formAppearance.headerFontColor}
                         onChange={(e) => setFormAppearance({ ...formAppearance, headerFontColor: e.target.value })}
-                        className="font-mono text-xs w-28 uppercase"
+                        className="font-mono text-xs w-28 uppercase bg-white"
                       />
-                      <div className="flex items-center gap-1">
+                      <div className="flex items-center gap-1.5">
                         {['#ffffff', '#f8fafc', '#fbbf24'].map((hex) => (
                           <button
                             key={hex}
                             type="button"
                             onClick={() => setFormAppearance({ ...formAppearance, headerFontColor: hex })}
-                            className="w-5 h-5 rounded-full border border-slate-300 shadow-xs transition hover:scale-110"
+                            className="w-5 h-5 rounded-full border border-slate-200 transition hover:scale-110"
                             style={{ backgroundColor: hex }}
                             title={hex}
                           />
@@ -882,35 +888,35 @@ export const TemplateDesignerPage: React.FC = () => {
               </div>
             )}
 
-            {/* TAB 2: FIELDS & ORDER (17 PHARMA FIELDS) (PDF Page 22) */}
+            {/* TAB 2: FIELDS & ORDER (17 PHARMA FIELDS) */}
             {designerModalTab === 'fields' && (
-              <div className="space-y-3">
-                <div className="p-3 rounded-xl bg-blue-50 border border-blue-200 text-xs text-blue-900 flex items-center justify-between flex-wrap gap-2">
-                  <div className="flex items-center gap-1.5">
-                    <Sparkles className="w-4 h-4 text-blue-600 shrink-0" />
+              <div className="space-y-3.5">
+                <div className="p-3.5 rounded-[12px] bg-[#EFEFFF] text-xs text-[#030229] flex items-center justify-between flex-wrap gap-2">
+                  <div className="flex items-center gap-2">
+                    <Sparkles className="w-4 h-4 text-[#605BFF] shrink-0" />
                     <span>
-                      Reorder fields with <strong>↑</strong> and <strong>↓</strong> buttons. Government mandatory fields are marked with <strong>★</strong>. Enter custom text in <strong>Custom Label Override</strong> to rename any heading printed on the physical label.
+                      Reorder fields with <strong>↑</strong> and <strong>↓</strong> buttons. Mandatory fields are marked <strong>★</strong>. Enter text in <strong>Custom Label Override</strong> to rename printed headings.
                     </span>
                   </div>
                   <div className="flex items-center gap-1.5">
                     <button
                       type="button"
                       onClick={resetAllOverrides}
-                      className="px-2 py-1 rounded bg-white border border-blue-300 text-blue-800 text-[10px] font-bold hover:bg-blue-100 transition"
+                      className="px-2.5 py-1 rounded-[8px] bg-white text-[#605BFF] text-[10.5px] font-bold hover:bg-[#605BFF] hover:text-white transition"
                     >
                       Reset Overrides
                     </button>
                     <button
                       type="button"
                       onClick={() => toggleAllOptional(true)}
-                      className="px-2 py-1 rounded bg-white border border-blue-300 text-blue-800 text-[10px] font-bold hover:bg-blue-100 transition"
+                      className="px-2.5 py-1 rounded-[8px] bg-white text-[#605BFF] text-[10.5px] font-bold hover:bg-[#605BFF] hover:text-white transition"
                     >
                       Include All
                     </button>
                     <button
                       type="button"
                       onClick={() => toggleAllOptional(false)}
-                      className="px-2 py-1 rounded bg-white border border-blue-300 text-blue-800 text-[10px] font-bold hover:bg-blue-100 transition"
+                      className="px-2.5 py-1 rounded-[8px] bg-white text-[#605BFF] text-[10.5px] font-bold hover:bg-[#605BFF] hover:text-white transition"
                     >
                       Exclude Optional
                     </button>
@@ -918,27 +924,26 @@ export const TemplateDesignerPage: React.FC = () => {
                 </div>
 
                 {/* 17 Fields Spreadsheet Table */}
-                <div className="border border-slate-200 rounded-xl overflow-hidden max-h-[380px] overflow-y-auto">
+                <div className="border border-slate-100 rounded-[14px] overflow-hidden max-h-[380px] overflow-y-auto">
                   <table className="w-full text-left text-xs">
-                    <thead className="bg-[#0b2b52] text-white font-bold uppercase tracking-wider text-[10px] sticky top-0 z-10">
+                    <thead className="bg-[#F7F7FB] text-[#6E7191] font-semibold text-[11px] sticky top-0 z-10">
                       <tr>
-                        <th className="py-2.5 px-3 w-16 text-center">Order</th>
-                        <th className="py-2.5 px-3 w-16 text-center">Incl.</th>
-                        <th className="py-2.5 px-3">Standard Pharma Field Title</th>
-                        <th className="py-2.5 px-3 w-28 text-center">Mandatory</th>
-                        <th className="py-2.5 px-3">Custom Label Override (Text on Label)</th>
+                        <th className="py-3 px-3 w-16 text-center">Order</th>
+                        <th className="py-3 px-3 w-16 text-center">Incl.</th>
+                        <th className="py-3 px-3">Standard Pharma Field Title</th>
+                        <th className="py-3 px-3 w-28 text-center">Mandatory</th>
+                        <th className="py-3 px-3">Custom Label Override (Text on Label)</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-slate-100 bg-white">
                       {formFields.map((field, idx) => (
                         <tr
                           key={field.id}
-                          className={`hover:bg-slate-50 transition ${!field.included ? 'opacity-50 bg-slate-50/60' : ''}`}
+                          className={`hover:bg-[#F7F7FB]/70 transition ${!field.included ? 'opacity-50 bg-[#F7F7F8]/60' : ''}`}
                         >
-                          {/* Order & Reorder Controls */}
-                          <td className="py-2 px-3 text-center">
-                            <div className="flex items-center justify-center gap-1">
-                              <span className="w-5 h-5 rounded-full bg-slate-100 text-slate-800 font-mono font-bold flex items-center justify-center text-[10px]">
+                          <td className="py-2.5 px-3 text-center">
+                            <div className="flex items-center justify-center gap-1.5">
+                              <span className="w-5 h-5 rounded-full bg-[#F7F7F8] text-[#030229] font-mono font-bold flex items-center justify-center text-[10px]">
                                 {idx + 1}
                               </span>
                               <div className="flex flex-col">
@@ -946,7 +951,7 @@ export const TemplateDesignerPage: React.FC = () => {
                                   type="button"
                                   onClick={() => moveField(idx, 'up')}
                                   disabled={idx === 0}
-                                  className="text-slate-400 hover:text-blue-600 disabled:opacity-20 p-0.5"
+                                  className="text-[#9CA3AF] hover:text-[#605BFF] disabled:opacity-20 p-0.5"
                                   title="Move Up"
                                 >
                                   <ArrowUp className="w-3 h-3" />
@@ -955,7 +960,7 @@ export const TemplateDesignerPage: React.FC = () => {
                                   type="button"
                                   onClick={() => moveField(idx, 'down')}
                                   disabled={idx === formFields.length - 1}
-                                  className="text-slate-400 hover:text-blue-600 disabled:opacity-20 p-0.5"
+                                  className="text-[#9CA3AF] hover:text-[#605BFF] disabled:opacity-20 p-0.5"
                                   title="Move Down"
                                 >
                                   <ArrowDown className="w-3 h-3" />
@@ -964,47 +969,43 @@ export const TemplateDesignerPage: React.FC = () => {
                             </div>
                           </td>
 
-                          {/* Inclusion Checkbox */}
-                          <td className="py-2 px-3 text-center">
+                          <td className="py-2.5 px-3 text-center">
                             <input
                               type="checkbox"
                               checked={field.included}
                               disabled={field.mandatory}
                               onChange={() => toggleFieldIncl(field.id)}
-                              className="rounded border-slate-300 text-blue-600 focus:ring-blue-500 cursor-pointer disabled:cursor-not-allowed"
+                              className="rounded border-slate-300 text-[#605BFF] focus:ring-[#605BFF] cursor-pointer disabled:cursor-not-allowed"
                             />
                           </td>
 
-                          {/* Standard Field Label */}
-                          <td className="py-2 px-3">
-                            <div className="font-bold text-slate-900">{field.defaultLabel}</div>
-                            <div className="text-[10px] text-slate-400 font-mono">Field ID: {field.id}</div>
+                          <td className="py-2.5 px-3">
+                            <div className="font-bold text-[#030229]">{field.defaultLabel}</div>
+                            <div className="text-[10.5px] text-[#9CA3AF] font-mono">Field ID: {field.id}</div>
                           </td>
 
-                          {/* Mandatory Status Badge */}
-                          <td className="py-2 px-3 text-center whitespace-nowrap">
+                          <td className="py-2.5 px-3 text-center whitespace-nowrap">
                             {field.mandatory ? (
-                              <span className="inline-flex items-center gap-0.5 px-2 py-0.5 rounded text-[10px] font-bold bg-rose-50 text-rose-700 border border-rose-200">
+                              <span className="inline-flex items-center gap-0.5 px-2.5 py-0.5 rounded-full text-[10.5px] font-bold bg-[#FDECEC] text-[#D11A2A]">
                                 ★ Mandatory
                               </span>
                             ) : (
-                              <span className="inline-block px-2 py-0.5 rounded text-[10px] font-bold bg-slate-100 text-slate-600">
+                              <span className="inline-block px-2.5 py-0.5 rounded-full text-[10.5px] font-semibold bg-[#F7F7F8] text-[#6E7191]">
                                 Optional
                               </span>
                             )}
                           </td>
 
-                          {/* Custom Label Override Input Box (PDF Page 22) */}
-                          <td className="py-2 px-3">
+                          <td className="py-2.5 px-3">
                             <div className="relative">
                               <Input
                                 value={field.customLabelOverride || ''}
                                 onChange={(e) => setFieldOverride(field.id, e.target.value)}
                                 placeholder={`Default: "${field.defaultLabel}"`}
-                                className="text-xs py-1 px-2.5 h-8 bg-slate-50 focus:bg-white"
+                                className="text-xs py-1.5 px-3 h-8"
                               />
                               {field.customLabelOverride && (
-                                <div className="text-[10px] font-mono text-emerald-700 mt-0.5">
+                                <div className="text-[10.5px] font-mono text-[#2B9A58] mt-1">
                                   ✓ Prints as: <strong>&quot;{field.customLabelOverride}&quot;</strong>
                                 </div>
                               )}
@@ -1019,11 +1020,11 @@ export const TemplateDesignerPage: React.FC = () => {
             )}
 
             {/* Modal Footer Actions */}
-            <div className="flex items-center justify-between pt-3 border-t border-slate-100 text-xs">
-              <span className="text-slate-500 font-mono">
+            <div className="flex items-center justify-between pt-4 border-t border-slate-100 text-xs">
+              <span className="text-[#6E7191] font-mono">
                 {formFields.filter((f) => f.included).length} of 17 fields enabled · GxP Compliant
               </span>
-              <div className="flex items-center gap-2">
+              <div className="flex items-center gap-2.5">
                 <SecondaryBtn type="button" onClick={() => setIsDesignerModalOpen(false)}>
                   Cancel
                 </SecondaryBtn>
@@ -1070,7 +1071,7 @@ export const TemplateDesignerPage: React.FC = () => {
           maxW="max-w-md"
         >
           <div className="space-y-4">
-            <div className="p-3 rounded-xl bg-indigo-50 border border-indigo-200 text-xs text-indigo-700">
+            <div className="p-3.5 rounded-[12px] bg-[#EFEFFF] text-xs text-[#030229]">
               The existing <strong>Rev {selectedTemplate.revision}</strong> will continue serving active production until the new revision is reviewed and approved by Supervisor QA.
             </div>
             <FormField label="Label Stock Dimension / Size" hint="Standard thermal sticker roll format">
@@ -1095,7 +1096,7 @@ export const TemplateDesignerPage: React.FC = () => {
               />
             </FormField>
 
-            <div className="flex justify-end gap-2 pt-2 border-t border-slate-100">
+            <div className="flex justify-end gap-2.5 pt-2 border-t border-slate-100">
               <SecondaryBtn onClick={() => setIsRevisionModalOpen(false)}>Cancel</SecondaryBtn>
               <PrimaryBtn
                 onClick={handleCreateRevisionSubmit}

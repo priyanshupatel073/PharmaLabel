@@ -13,25 +13,27 @@ import { Role } from '../types';
 import { INITIAL_USERS } from '../utils/mockData';
 
 interface TopbarProps {
+  collapsed?: boolean;
+  onToggleSidebar?: () => void;
   onOpenLoginModal: () => void;
   onOpenChangePasswordModal?: () => void;
 }
 
 const ROLE_COLORS: Record<Role, string> = {
-  SuperAdmin: 'bg-purple-100 text-purple-700 border-purple-200',
-  Admin:      'bg-blue-100   text-blue-700   border-blue-200',
-  Supervisor: 'bg-emerald-100 text-emerald-700 border-emerald-200',
-  Operator:   'bg-amber-100  text-amber-700  border-amber-200',
+  SuperAdmin: 'bg-[#EFEFFF] text-[#605BFF]',
+  Admin:      'bg-[#EEF4FF] text-[#3A7AFE]',
+  Supervisor: 'bg-[#E7F6EC] text-[#2B9A58]',
+  Operator:   'bg-[#FFF4E5] text-[#D97706]',
 };
 
 const ROLE_DOT: Record<Role, string> = {
-  SuperAdmin: 'bg-purple-500',
-  Admin:      'bg-blue-500',
-  Supervisor: 'bg-emerald-500',
-  Operator:   'bg-amber-500',
+  SuperAdmin: 'bg-[#605BFF]',
+  Admin:      'bg-[#3A7AFE]',
+  Supervisor: 'bg-[#2B9A58]',
+  Operator:   'bg-[#D97706]',
 };
 
-export const Topbar: React.FC<TopbarProps> = ({ onOpenLoginModal, onOpenChangePasswordModal }) => {
+export const Topbar: React.FC<TopbarProps> = ({ collapsed, onToggleSidebar, onOpenLoginModal, onOpenChangePasswordModal }) => {
   const {
     currentUser, switchRole, lockoutRemaining, resetLockout,
     auditLogs, products, templates, batches, setActiveTab,
@@ -185,21 +187,26 @@ export const Topbar: React.FC<TopbarProps> = ({ onOpenLoginModal, onOpenChangePa
   };
 
   return (
-    <header className="h-16 bg-white border-b border-slate-200 flex items-center px-6 gap-4 sticky top-0 z-30 shadow-sm">
+    <header className="h-[76px] bg-[#F7F7FB]/90 backdrop-blur-md flex items-center px-6 md:px-8 gap-4 sticky top-0 z-30">
 
       {/* Lock-out Banner */}
       {lockoutRemaining > 0 && (
         <div className="absolute top-0 left-0 right-0 h-1 bg-rose-500" />
       )}
 
-      {/* Coup Admin Style Hamburger */}
-      <div className="w-8 h-8 rounded-lg bg-slate-50 border border-slate-200 flex items-center justify-center text-brand-600 shrink-0">
+      {/* Mobile / Collapse Toggle */}
+      <button
+        type="button"
+        onClick={onToggleSidebar}
+        title={collapsed ? 'Expand Navigation' : 'Collapse Navigation'}
+        className="w-10 h-10 rounded-[12px] bg-white shadow-card flex items-center justify-center text-[#605BFF] hover:bg-[#F4F3FF] transition shrink-0"
+      >
         <Menu className="w-4 h-4" />
-      </div>
+      </button>
 
-      {/* Search */}
-      <div ref={searchRef} className="relative flex-1 max-w-sm">
-        <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
+      {/* Spacious Search Input matching Base SaaS Header */}
+      <div ref={searchRef} className="relative flex-1 max-w-md">
+        <Search className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-[#9CA3AF]" />
         <input
           value={searchVal}
           onFocus={() => setSearchOpen(true)}
@@ -219,9 +226,9 @@ export const Topbar: React.FC<TopbarProps> = ({ onOpenLoginModal, onOpenChangePa
             }
           }}
           placeholder="Search batches, products, SSCC..."
-          className="w-full pl-9 pr-8 py-2 text-xs bg-slate-50 border border-slate-300 rounded-xl text-slate-900 font-medium
-                     focus:outline-none focus:ring-2 focus:ring-brand-500/30 focus:border-brand-500 focus:bg-white
-                     placeholder:text-slate-400"
+          className="w-full pl-10 pr-9 py-2.5 text-xs bg-white rounded-[12px] shadow-card border border-transparent text-[#030229] font-medium
+                     focus:outline-none focus:ring-2 focus:ring-[#605BFF]/20 focus:border-[#605BFF]
+                     placeholder:text-[#9CA3AF] transition"
         />
         {searchVal && (
           <button
@@ -297,24 +304,24 @@ export const Topbar: React.FC<TopbarProps> = ({ onOpenLoginModal, onOpenChangePa
         )}
       </div>
 
-      <div className="flex items-center gap-2 ml-auto">
+      <div className="flex items-center gap-2.5 ml-auto">
 
         {/* Organization / Tenant Badge */}
-        <div className="hidden lg:flex items-center gap-2 px-3 py-1.5 rounded-xl bg-slate-50 border border-slate-200 text-xs shadow-2xs">
+        <div className="hidden lg:flex items-center gap-2 px-3.5 py-2 rounded-[12px] bg-white shadow-card text-xs">
           {currentUser.role === 'SuperAdmin' ? (
             <>
-              <ShieldCheck className="w-3.5 h-3.5 text-purple-600" />
-              <span className="font-bold text-slate-800">Camel Communication</span>
-              <span className="text-[10px] font-mono font-bold px-1.5 py-0.5 rounded bg-purple-50 text-purple-700 border border-purple-200">
+              <ShieldCheck className="w-4 h-4 text-[#605BFF]" />
+              <span className="font-bold text-[#030229]">Camel Communication</span>
+              <span className="text-[10px] font-mono font-bold px-2 py-0.5 rounded-full bg-[#EFEFFF] text-[#605BFF]">
                 PLATFORM OWNER
               </span>
             </>
           ) : (
             <>
-              <Building2 className="w-3.5 h-3.5 text-brand-600" />
-              <span className="font-bold text-slate-800 truncate max-w-[170px]">{currentOrganization?.name || 'Apex Healthcare Ltd.'}</span>
-              <span className="text-[10px] font-mono font-bold px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-700 border border-emerald-200">
-                {currentOrganization?.id || 'ORG-APEX'}
+              <Building2 className="w-4 h-4 text-[#605BFF]" />
+              <span className="font-bold text-[#030229] truncate max-w-[170px]">{currentOrganization?.name || 'Plant Workspace'}</span>
+              <span className="text-[10px] font-mono font-bold px-2 py-0.5 rounded-full bg-[#E7F6EC] text-[#2B9A58]">
+                {currentOrganization?.id || 'TENANT'}
               </span>
             </>
           )}
@@ -322,10 +329,10 @@ export const Topbar: React.FC<TopbarProps> = ({ onOpenLoginModal, onOpenChangePa
 
         {/* 21 CFR Part 11 Session Inactivity Timer */}
         <div
-          className="hidden md:flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-slate-50 border border-slate-200 text-[11px] text-slate-600 font-medium"
+          className="hidden md:flex items-center gap-1.5 px-3 py-2 rounded-[12px] bg-white shadow-card text-[11px] text-[#6E7191] font-semibold"
           title="21 CFR Part 11 Session Inactivity Countdown (60 min maximum)"
         >
-          <Clock className="w-3.5 h-3.5 text-slate-400" />
+          <Clock className="w-3.5 h-3.5 text-[#605BFF]" />
           <span className="font-mono">{Math.floor(sessionRemaining / 60)}m {sessionRemaining % 60}s</span>
         </div>
 
@@ -336,10 +343,10 @@ export const Topbar: React.FC<TopbarProps> = ({ onOpenLoginModal, onOpenChangePa
               setNotificationsOpen(o => !o);
               setUserMenuOpen(false);
             }}
-            className={`relative w-9 h-9 rounded-xl border flex items-center justify-center transition ${
+            className={`relative w-10 h-10 rounded-[12px] flex items-center justify-center transition shadow-card ${
               notificationsOpen
-                ? 'bg-brand-50 border-brand-500 text-brand-700 shadow-xs'
-                : 'bg-slate-50 border-slate-300 text-slate-700 hover:bg-slate-100 hover:text-slate-900'
+                ? 'bg-[#605BFF] text-white'
+                : 'bg-white text-[#6E7191] hover:text-[#605BFF]'
             }`}
             title="Notifications & Regulatory Alerts"
           >
@@ -511,7 +518,7 @@ export const Topbar: React.FC<TopbarProps> = ({ onOpenLoginModal, onOpenChangePa
         <button
           onClick={onOpenLoginModal}
           title="View credentials & security simulator"
-          className="w-9 h-9 rounded-xl bg-slate-50 border border-slate-300 text-slate-700 flex items-center justify-center hover:bg-slate-100 hover:text-slate-900 transition"
+          className="w-10 h-10 rounded-[12px] bg-white shadow-card text-[#6E7191] flex items-center justify-center hover:text-[#605BFF] transition"
         >
           <KeyRound className="w-4 h-4" />
         </button>
@@ -523,17 +530,16 @@ export const Topbar: React.FC<TopbarProps> = ({ onOpenLoginModal, onOpenChangePa
               setUserMenuOpen(o => !o);
               setNotificationsOpen(false);
             }}
-            className="flex items-center gap-2.5 pl-3 pr-2 py-1.5 rounded-xl bg-slate-50 border border-slate-300
-                       hover:bg-slate-100 transition"
+            className="flex items-center gap-2.5 pl-2.5 pr-3 py-1.5 rounded-[12px] bg-white shadow-card hover:shadow-cardHov transition"
           >
-            <div className={`w-7 h-7 rounded-lg flex items-center justify-center font-bold text-xs border ${ROLE_COLORS[currentUser.role]}`}>
+            <div className={`w-7 h-7 rounded-lg flex items-center justify-center font-bold text-xs ${ROLE_COLORS[currentUser.role]}`}>
               {currentUser.name.charAt(0)}
             </div>
             <div className="text-left hidden sm:block">
-              <div className="text-xs font-bold text-slate-900 leading-tight">{currentUser.name}</div>
-              <div className="text-[10px] text-slate-600 font-semibold">{currentUser.role}</div>
+              <div className="text-xs font-bold text-[#030229] leading-tight">{currentUser.name}</div>
+              <div className="text-[10px] text-[#6E7191] font-semibold">{currentUser.role}</div>
             </div>
-            <ChevronDown className="w-3.5 h-3.5 text-slate-500 ml-1" />
+            <ChevronDown className="w-3.5 h-3.5 text-[#9CA3AF] ml-0.5" />
           </button>
 
           {userMenuOpen && (
@@ -598,7 +604,7 @@ export const Topbar: React.FC<TopbarProps> = ({ onOpenLoginModal, onOpenChangePa
         <button
           onClick={logout}
           title="Sign Out (Session Terminate)"
-          className="w-9 h-9 rounded-xl bg-slate-50 border border-slate-300 text-rose-600 flex items-center justify-center hover:bg-rose-50 hover:border-rose-300 hover:text-rose-700 transition"
+          className="w-10 h-10 rounded-[12px] bg-white shadow-card text-rose-500 flex items-center justify-center hover:bg-rose-50 hover:text-rose-600 transition"
         >
           <LogOut className="w-4 h-4" />
         </button>
@@ -607,7 +613,7 @@ export const Topbar: React.FC<TopbarProps> = ({ onOpenLoginModal, onOpenChangePa
         <button
           onClick={() => setActiveTab(currentUser.role === 'SuperAdmin' ? 'superadmin' : 'company')}
           title={currentUser.role === 'SuperAdmin' ? 'Platform Control (Camel)' : 'Company & GS1 Configuration'}
-          className="w-9 h-9 rounded-xl bg-slate-50 border border-slate-300 text-slate-700 flex items-center justify-center hover:bg-slate-100 hover:text-slate-900 transition"
+          className="w-10 h-10 rounded-[12px] bg-white shadow-card text-[#6E7191] flex items-center justify-center hover:text-[#605BFF] transition"
         >
           <Settings className="w-4 h-4" />
         </button>

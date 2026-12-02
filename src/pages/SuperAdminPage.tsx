@@ -98,7 +98,10 @@ export const SuperAdminPage: React.FC = () => {
   const fetchMailSettings = async () => {
     try {
       setMailSettingsLoading(true);
-      const res = await fetch('/api/superadmin/mail_settings.php');
+      const token = localStorage.getItem('pharmalabel_token') || localStorage.getItem('token') || '';
+      const res = await fetch('/api/superadmin/mail_settings.php', {
+        headers: token ? { Authorization: `Bearer ${token}` } : {}
+      });
       const data = await res.json();
       if (res.ok && data.success) {
         const s = data.data.settings;
@@ -138,9 +141,13 @@ export const SuperAdminPage: React.FC = () => {
       if (runTest) {
         payload.test_recipient = testRecipient;
       }
+      const token = localStorage.getItem('pharmalabel_token') || localStorage.getItem('token') || '';
       const res = await fetch('/api/superadmin/mail_settings.php', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: {
+          'Content-Type': 'application/json',
+          ...(token ? { Authorization: `Bearer ${token}` } : {})
+        },
         body: JSON.stringify(payload)
       });
       const data = await res.json();
@@ -199,10 +206,12 @@ export const SuperAdminPage: React.FC = () => {
     setOnboardError('');
 
     try {
+      const token = localStorage.getItem('pharmalabel_token') || localStorage.getItem('token') || '';
       const response = await fetch('/api/superadmin/organizations.php', {
         method: 'POST',
         headers: {
-          'Content-Type': 'application/json'
+          'Content-Type': 'application/json',
+          ...(token ? { Authorization: `Bearer ${token}` } : {})
         },
         body: JSON.stringify({
           name: newOrgName.trim(),
@@ -285,18 +294,18 @@ export const SuperAdminPage: React.FC = () => {
   return (
     <div className="space-y-6">
       {/* Platform Header */}
-      <div className="bg-gradient-to-r from-purple-900 via-indigo-900 to-slate-900 text-white rounded-3xl p-6 sm:p-8 shadow-xl border border-purple-800/40 relative overflow-hidden">
+      <div className="bg-[#030229] text-white rounded-[20px] p-6 sm:p-8 shadow-[0_14px_34px_rgba(3,2,41,0.14)] relative overflow-hidden">
         <div className="relative z-10 max-w-3xl">
-          <div className="flex items-center gap-2 mb-2">
-            <span className="px-2.5 py-1 rounded-full text-[10px] font-black tracking-widest uppercase bg-purple-500/30 text-purple-200 border border-purple-400/30">
+          <div className="flex items-center gap-2.5 mb-2.5">
+            <span className="px-3 py-1 rounded-full text-[10.5px] font-bold tracking-wider uppercase bg-[#605BFF]/25 text-[#A5A2FF]">
               Camel Communication Cloud Control
             </span>
-            <span className="text-xs text-purple-200">Platform SuperAdmin Engine</span>
+            <span className="text-xs text-white/60">Platform SuperAdmin Engine</span>
           </div>
-          <h1 className="text-2xl sm:text-3xl font-black tracking-tight text-white">
-            Multi-Tenant Organization & License Portal
+          <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-white">
+            Multi-Tenant Organization &amp; License Portal
           </h1>
-          <p className="text-xs sm:text-sm text-purple-200/80 mt-1.5 leading-relaxed">
+          <p className="text-xs sm:text-sm text-white/70 mt-1.5 leading-relaxed">
             Centralized provisioning hub for onboarding pharmaceutical manufacturers, assigning certified GS1 Company Prefixes, monitoring server SLAs, and enforcing 21 CFR Part 11 licensing entitlements.
           </p>
         </div>
@@ -307,9 +316,9 @@ export const SuperAdminPage: React.FC = () => {
               setOnboardError('');
               setModalOpen(true);
             }}
-            className="px-4 py-2.5 bg-white text-purple-900 rounded-xl font-bold text-xs flex items-center gap-2 hover:bg-purple-50 shadow-lg transition active:scale-95"
+            className="px-4 py-2.5 bg-[#605BFF] hover:bg-[#4B45E5] text-white rounded-[10px] font-semibold text-xs flex items-center gap-2 transition active:scale-[0.98]"
           >
-            <Plus className="w-4 h-4 text-purple-700" />
+            <Plus className="w-4 h-4" />
             Onboard New Pharma Company
           </button>
 
@@ -319,98 +328,106 @@ export const SuperAdminPage: React.FC = () => {
               setMailModalOpen(true);
               fetchMailSettings();
             }}
-            className="px-3.5 py-2.5 bg-purple-900/80 hover:bg-purple-800 border border-purple-500/50 text-white rounded-xl font-bold text-xs flex items-center gap-2 transition active:scale-95 shadow-md"
+            className="px-4 py-2.5 bg-white/10 hover:bg-white/15 text-white rounded-[10px] font-semibold text-xs flex items-center gap-2 transition active:scale-[0.98]"
             title="Configure SMTP Server and Test Email Dispatch"
           >
-            <Mail className="w-4 h-4 text-purple-300" />
-            <span>Email & SMTP Settings</span>
+            <Mail className="w-4 h-4 text-[#A5A2FF]" />
+            <span>Email &amp; SMTP Settings</span>
             {mailConfigured ? (
-              <span className="w-2 h-2 rounded-full bg-emerald-400" title="SMTP Active" />
+              <span className="w-2 h-2 rounded-full bg-[#2B9A58]" title="SMTP Active" />
             ) : (
-              <span className="w-2 h-2 rounded-full bg-amber-400 animate-pulse" title="SMTP Setup Required" />
+              <span className="w-2 h-2 rounded-full bg-[#FFD66B] animate-pulse" title="SMTP Setup Required" />
             )}
           </button>
 
           <button
             onClick={handleManualRefresh}
             disabled={isRefreshing}
-            className="px-3.5 py-2.5 bg-purple-950/70 hover:bg-purple-900 border border-purple-600/50 text-white rounded-xl font-bold text-xs flex items-center gap-1.5 transition active:scale-95 disabled:opacity-50"
+            className="px-4 py-2.5 bg-white/10 hover:bg-white/15 text-white rounded-[10px] font-semibold text-xs flex items-center gap-1.5 transition active:scale-[0.98] disabled:opacity-50"
             title="Sync organizations from backend database"
           >
             <RefreshCw className={`w-3.5 h-3.5 ${isRefreshing ? 'animate-spin' : ''}`} />
             <span>Sync DB</span>
           </button>
 
-          <div className="flex items-center gap-2 bg-purple-950/60 border border-purple-700/50 px-3.5 py-2 rounded-xl text-xs text-purple-200">
-            <Server className="w-4 h-4 text-emerald-400" />
+          <div className="flex items-center gap-2 bg-white/5 border border-white/10 px-3.5 py-2 rounded-[10px] text-xs text-white/75">
+            <Server className="w-4 h-4 text-[#2B9A58]" />
             <span>Hostinger Production Cluster: <strong className="text-white">Active (99.98% SLA)</strong></span>
           </div>
         </div>
       </div>
 
       {/* Metrics Grid */}
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-        <div className="bg-white p-5 rounded-2xl border border-slate-200/90 shadow-sm">
-          <div className="flex items-center justify-between text-slate-500 text-xs font-semibold">
-            <span>Onboarded Plants</span>
-            <Building2 className="w-4 h-4 text-brand-600" />
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+        <div className="bg-white p-5 rounded-[16px] shadow-[0_6px_24px_rgba(11,16,38,0.03)] flex items-center gap-4">
+          <div className="w-12 h-12 rounded-full bg-[#EEF4FF] text-[#3A7AFE] flex items-center justify-center shrink-0">
+            <Building2 className="w-5 h-5" />
           </div>
-          <div className="text-2xl font-black text-slate-900 mt-2">{organizations.length}</div>
-          <div className="text-[11px] text-slate-500 mt-1">Multi-Tenant Client Workspaces</div>
+          <div>
+            <div className="text-[22px] font-bold text-[#030229] leading-tight">{organizations.length}</div>
+            <div className="text-[13px] font-medium text-[#6E7191]">Onboarded Plants</div>
+            <div className="text-[11px] text-[#9CA3AF] mt-0.5">Client Workspaces</div>
+          </div>
         </div>
 
-        <div className="bg-white p-5 rounded-2xl border border-slate-200/90 shadow-sm">
-          <div className="flex items-center justify-between text-slate-500 text-xs font-semibold">
-            <span>Active Licenses</span>
-            <ShieldCheck className="w-4 h-4 text-emerald-600" />
+        <div className="bg-white p-5 rounded-[16px] shadow-[0_6px_24px_rgba(11,16,38,0.03)] flex items-center gap-4">
+          <div className="w-12 h-12 rounded-full bg-[#E7F6EC] text-[#2B9A58] flex items-center justify-center shrink-0">
+            <ShieldCheck className="w-5 h-5" />
           </div>
-          <div className="text-2xl font-black text-emerald-600 mt-2">{activeCount}</div>
-          <div className="text-[11px] text-slate-500 mt-1">{warningCount} expiring soon, {suspendedCount} suspended</div>
+          <div>
+            <div className="text-[22px] font-bold text-[#2B9A58] leading-tight">{activeCount}</div>
+            <div className="text-[13px] font-medium text-[#6E7191]">Active Licenses</div>
+            <div className="text-[11px] text-[#9CA3AF] mt-0.5">{warningCount} warning · {suspendedCount} suspended</div>
+          </div>
         </div>
 
-        <div className="bg-white p-5 rounded-2xl border border-slate-200/90 shadow-sm">
-          <div className="flex items-center justify-between text-slate-500 text-xs font-semibold">
-            <span>Serialized Drums</span>
-            <Layers className="w-4 h-4 text-purple-600" />
+        <div className="bg-white p-5 rounded-[16px] shadow-[0_6px_24px_rgba(11,16,38,0.03)] flex items-center gap-4">
+          <div className="w-12 h-12 rounded-full bg-[#EFEFFF] text-[#605BFF] flex items-center justify-center shrink-0">
+            <Layers className="w-5 h-5" />
           </div>
-          <div className="text-2xl font-black text-slate-900 mt-2">{totalDrums.toLocaleString()}</div>
-          <div className="text-[11px] text-slate-500 mt-1">GS1 SSCC Mod-10 Compliant</div>
+          <div>
+            <div className="text-[22px] font-bold text-[#030229] leading-tight">{totalDrums.toLocaleString()}</div>
+            <div className="text-[13px] font-medium text-[#6E7191]">Serialized Drums</div>
+            <div className="text-[11px] text-[#9CA3AF] mt-0.5">GS1 SSCC Mod-10</div>
+          </div>
         </div>
 
-        <div className="bg-white p-5 rounded-2xl border border-slate-200/90 shadow-sm">
-          <div className="flex items-center justify-between text-slate-500 text-xs font-semibold">
-            <span>Database Backup</span>
-            <HardDriveDownload className="w-4 h-4 text-indigo-600" />
+        <div className="bg-white p-5 rounded-[16px] shadow-[0_6px_24px_rgba(11,16,38,0.03)] flex items-center gap-4">
+          <div className="w-12 h-12 rounded-full bg-[#FFF8E7] text-[#D97706] flex items-center justify-center shrink-0">
+            <HardDriveDownload className="w-5 h-5" />
           </div>
-          <div className="text-2xl font-black text-indigo-600 mt-2">Encrypted</div>
-          <div className="text-[11px] text-slate-500 mt-1">Daily snapshot: 03:00 IST</div>
+          <div>
+            <div className="text-[22px] font-bold text-[#030229] leading-tight">Encrypted</div>
+            <div className="text-[13px] font-medium text-[#6E7191]">Database Backup</div>
+            <div className="text-[11px] text-[#9CA3AF] mt-0.5">Daily 03:00 IST</div>
+          </div>
         </div>
       </div>
 
       {/* Organizations Table Container */}
-      <div className="bg-white rounded-3xl border border-slate-200/90 shadow-sm overflow-hidden">
+      <div className="bg-white rounded-[16px] shadow-[0_6px_24px_rgba(11,16,38,0.03)] overflow-hidden">
         {/* Table Controls */}
-        <div className="p-5 border-b border-slate-200/80 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-4">
+        <div className="p-5 border-b border-slate-100 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-4">
           <div className="relative flex-1 max-w-md">
-            <Search className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" />
+            <Search className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-[#9CA3AF]" />
             <input
               type="text"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="Search by company name, Org ID, GS1 prefix..."
-              className="w-full pl-9 pr-4 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-medium focus:ring-2 focus:ring-brand-500 focus:outline-none"
+              className="w-full pl-10 pr-4 py-2.5 bg-[#F7F7F8] border border-transparent rounded-[10px] text-xs font-medium text-[#030229] placeholder:text-[#9CA3AF] focus:bg-white focus:border-[#605BFF]/40 focus:outline-none transition"
             />
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="inline-flex bg-[#F7F7F8] p-1 rounded-[10px] gap-1">
             {(['ALL', 'ACTIVE', 'WARNING', 'SUSPENDED'] as const).map(status => (
               <button
                 key={status}
                 onClick={() => setStatusFilter(status)}
-                className={`px-3 py-1.5 rounded-lg text-xs font-bold transition ${
+                className={`px-3 py-1.5 rounded-[8px] text-xs font-semibold transition ${
                   statusFilter === status
-                    ? 'bg-slate-900 text-white shadow-xs'
-                    : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+                    ? 'bg-white text-[#605BFF] shadow-[0_2px_8px_rgba(11,16,38,0.06)]'
+                    : 'text-[#6E7191] hover:text-[#030229]'
                 }`}
               >
                 {status}
@@ -422,75 +439,75 @@ export const SuperAdminPage: React.FC = () => {
         {/* Table */}
         <div className="overflow-x-auto">
           <table className="w-full text-left text-xs">
-            <thead className="bg-slate-50/80 border-b border-slate-200/80 text-[10px] font-black uppercase tracking-wider text-slate-500">
+            <thead className="bg-[#F7F7FB] border-b border-slate-100 text-[11px] font-semibold text-[#6E7191]">
               <tr>
-                <th className="py-3 px-4">Org ID & Company</th>
-                <th className="py-3 px-4">Plant Location</th>
-                <th className="py-3 px-4">Certified GS1 Prefix</th>
-                <th className="py-3 px-4">Edition</th>
-                <th className="py-3 px-4">Valid Until</th>
-                <th className="py-3 px-4">Status</th>
-                <th className="py-3 px-4 text-right">Actions</th>
+                <th className="py-3.5 px-5">Org ID &amp; Company</th>
+                <th className="py-3.5 px-4">Plant Location</th>
+                <th className="py-3.5 px-4">Certified GS1 Prefix</th>
+                <th className="py-3.5 px-4">Edition</th>
+                <th className="py-3.5 px-4">Valid Until</th>
+                <th className="py-3.5 px-4">Status</th>
+                <th className="py-3.5 px-5 text-right">Actions</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-100 font-medium text-slate-700">
+            <tbody className="divide-y divide-slate-100/80 font-medium text-[#030229]">
               {filteredOrgs.map(org => {
                 const isSuspended = org.licenseStatus === 'SUSPENDED' || org.licenseStatus === 'EXPIRED';
                 const isWarning = org.licenseStatus === 'WARNING';
 
                 return (
-                  <tr key={org.id} className="hover:bg-slate-50/80 transition">
-                    <td className="py-3.5 px-4">
-                      <div className="font-bold text-slate-900 text-xs">{org.name}</div>
-                      <div className="text-[10px] text-slate-500 font-mono flex items-center gap-1.5 mt-0.5">
-                        <span className="px-1.5 py-0.2 bg-slate-100 rounded text-slate-700 font-semibold">{org.id}</span>
+                  <tr key={org.id} className="hover:bg-[#F7F7FB]/80 transition">
+                    <td className="py-4 px-5">
+                      <div className="font-bold text-[#030229] text-[13px]">{org.name}</div>
+                      <div className="text-[11px] text-[#6E7191] font-mono flex items-center gap-1.5 mt-1">
+                        <span className="px-2 py-0.5 bg-[#F7F7F8] rounded-[6px] text-[#030229] font-semibold">{org.id}</span>
                         <span>· {org.contactEmail}</span>
                       </div>
                     </td>
 
-                    <td className="py-3.5 px-4 text-slate-600">
+                    <td className="py-4 px-4 text-[#6E7191]">
                       {org.plantLocation}
                     </td>
 
-                    <td className="py-3.5 px-4">
-                      <span className="font-mono font-bold text-slate-900 bg-brand-50 text-brand-700 px-2 py-0.5 rounded border border-brand-200">
+                    <td className="py-4 px-4">
+                      <span className="font-mono font-bold text-[#605BFF] bg-[#EFEFFF] px-2.5 py-1 rounded-[8px]">
                         {org.gs1Prefix}
                       </span>
                     </td>
 
-                    <td className="py-3.5 px-4 text-slate-600 text-[11px]">
+                    <td className="py-4 px-4 text-[#6E7191] text-[11.5px]">
                       {org.edition}
                     </td>
 
-                    <td className="py-3.5 px-4 font-mono text-slate-800">
+                    <td className="py-4 px-4 font-mono text-[#030229]">
                       {org.validUntil}
                     </td>
 
-                    <td className="py-3.5 px-4">
-                      <span className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold border ${
+                    <td className="py-4 px-4">
+                      <span className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-semibold ${
                         org.licenseStatus === 'ACTIVE'
-                          ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                          ? 'bg-[#E7F6EC] text-[#2B9A58]'
                           : isWarning
-                          ? 'bg-amber-50 text-amber-700 border-amber-200'
-                          : 'bg-rose-50 text-rose-700 border-rose-200'
+                          ? 'bg-[#FFF8E7] text-[#D97706]'
+                          : 'bg-[#FDECEC] text-[#D11A2A]'
                       }`}>
                         <span className={`w-1.5 h-1.5 rounded-full ${
                           org.licenseStatus === 'ACTIVE'
-                            ? 'bg-emerald-500'
+                            ? 'bg-[#2B9A58]'
                             : isWarning
-                            ? 'bg-amber-500'
-                            : 'bg-rose-500'
+                            ? 'bg-[#D97706]'
+                            : 'bg-[#D11A2A]'
                         }`} />
                         {org.licenseStatus}
                       </span>
                     </td>
 
-                    <td className="py-3.5 px-4 text-right">
+                    <td className="py-4 px-5 text-right">
                       <div className="flex items-center justify-end gap-2">
                         <button
                           onClick={() => handleRenewOneYear(org)}
                           title="Extend license validity by +1 Year"
-                          className="px-2.5 py-1 bg-brand-50 hover:bg-brand-100 text-brand-700 font-bold rounded-lg transition border border-brand-200 flex items-center gap-1 text-[11px]"
+                          className="px-3 py-1.5 bg-[#EFEFFF] hover:bg-[#605BFF] text-[#605BFF] hover:text-white font-semibold rounded-[8px] transition flex items-center gap-1 text-[11px]"
                         >
                           <RefreshCw className="w-3 h-3" />
                           Renew +1 Yr
@@ -498,10 +515,10 @@ export const SuperAdminPage: React.FC = () => {
 
                         <button
                           onClick={() => handleToggleSuspend(org)}
-                          className={`px-2.5 py-1 font-bold rounded-lg transition border text-[11px] ${
+                          className={`px-3 py-1.5 font-semibold rounded-[8px] transition text-[11px] ${
                             isSuspended
-                              ? 'bg-emerald-50 text-emerald-700 border-emerald-200 hover:bg-emerald-100'
-                              : 'bg-amber-50 text-amber-700 border-amber-200 hover:bg-amber-100'
+                              ? 'bg-[#E7F6EC] text-[#2B9A58] hover:bg-[#2B9A58] hover:text-white'
+                              : 'bg-[#FFF8E7] text-[#D97706] hover:bg-[#D97706] hover:text-white'
                           }`}
                         >
                           {isSuspended ? 'Reactivate' : 'Suspend'}
@@ -513,9 +530,9 @@ export const SuperAdminPage: React.FC = () => {
                             setOrgToDelete(org);
                           }}
                           title={`Permanently delete ${org.name}`}
-                          className="px-2.5 py-1 font-bold rounded-lg transition border border-rose-200 bg-rose-50 text-rose-700 hover:bg-rose-100 flex items-center gap-1 text-[11px]"
+                          className="px-3 py-1.5 font-semibold rounded-[8px] transition bg-[#FDECEC] text-[#D11A2A] hover:bg-[#D11A2A] hover:text-white flex items-center gap-1 text-[11px]"
                         >
-                          <Trash2 className="w-3 h-3 text-rose-600" />
+                          <Trash2 className="w-3 h-3" />
                           <span>Delete</span>
                         </button>
                       </div>
@@ -530,29 +547,29 @@ export const SuperAdminPage: React.FC = () => {
 
       {/* Onboard Company Modal */}
       {modalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 backdrop-blur-xs p-4">
-          <div className="bg-white rounded-3xl shadow-2xl border border-slate-200 max-w-lg w-full p-6 text-slate-900 animate-in fade-in duration-150">
-            <div className="flex items-center justify-between pb-3 border-b border-slate-200">
-              <div className="flex items-center gap-2">
-                <div className="w-8 h-8 rounded-xl bg-purple-100 text-purple-700 flex items-center justify-center">
-                  <Building2 className="w-4 h-4" />
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#030229]/35 backdrop-blur-xs p-4">
+          <div className="bg-white rounded-[20px] shadow-[0_24px_60px_rgba(3,2,41,0.18)] max-w-lg w-full p-7 text-[#030229] animate-in fade-in duration-150">
+            <div className="flex items-center justify-between pb-4 border-b border-slate-100">
+              <div className="flex items-center gap-3">
+                <div className="w-10 h-10 rounded-full bg-[#EFEFFF] text-[#605BFF] flex items-center justify-center">
+                  <Building2 className="w-5 h-5" />
                 </div>
                 <div>
-                  <h3 className="font-bold text-base text-slate-900">Onboard New Pharma Client</h3>
-                  <p className="text-[11px] text-slate-500">Assign Org ID, GS1 Prefix & Issue License SLA</p>
+                  <h3 className="font-bold text-[17px] text-[#030229]">Onboard New Pharma Client</h3>
+                  <p className="text-[12px] text-[#6E7191]">Assign Org ID, GS1 Prefix &amp; Issue License SLA</p>
                 </div>
               </div>
               <button
                 onClick={() => setModalOpen(false)}
-                className="text-slate-400 hover:text-slate-700 p-1 rounded-lg"
+                className="w-8 h-8 rounded-full bg-[#F7F7F8] text-[#6E7191] hover:text-[#030229] flex items-center justify-center transition"
               >
-                <X className="w-5 h-5" />
+                <X className="w-4 h-4" />
               </button>
             </div>
 
-            <form onSubmit={handleOnboardSubmit} className="mt-4 space-y-4">
+            <form onSubmit={handleOnboardSubmit} className="mt-5 space-y-4">
               <div>
-                <label className="block text-xs font-bold text-slate-700 mb-1">
+                <label className="block text-[12.5px] font-semibold text-[#030229] mb-1.5">
                   Company Legal Entity Name *
                 </label>
                 <input
@@ -561,12 +578,12 @@ export const SuperAdminPage: React.FC = () => {
                   placeholder="e.g. Zydus Lifesciences Ltd."
                   value={newOrgName}
                   onChange={(e) => setNewOrgName(e.target.value)}
-                  className="w-full px-3.5 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-900 font-medium focus:ring-2 focus:ring-brand-500 focus:outline-none"
+                  className="w-full px-4 py-2.5 bg-[#F7F7F8] border border-transparent rounded-[10px] text-[13px] text-[#030229] font-medium focus:bg-white focus:border-[#605BFF]/40 focus:outline-none transition"
                 />
               </div>
 
               <div>
-                <label className="block text-xs font-bold text-slate-700 mb-1">
+                <label className="block text-[12.5px] font-semibold text-[#030229] mb-1.5">
                   Manufacturing Plant Location / Unit
                 </label>
                 <input
@@ -574,13 +591,13 @@ export const SuperAdminPage: React.FC = () => {
                   placeholder="e.g. Ankleshwar, Gujarat (API Unit 01)"
                   value={newLocation}
                   onChange={(e) => setNewLocation(e.target.value)}
-                  className="w-full px-3.5 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-900 font-medium focus:ring-2 focus:ring-brand-500 focus:outline-none"
+                  className="w-full px-4 py-2.5 bg-[#F7F7F8] border border-transparent rounded-[10px] text-[13px] text-[#030229] font-medium focus:bg-white focus:border-[#605BFF]/40 focus:outline-none transition"
                 />
               </div>
 
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-2 gap-3.5">
                 <div>
-                  <label className="block text-xs font-bold text-slate-700 mb-1">
+                  <label className="block text-[12.5px] font-semibold text-[#030229] mb-1.5">
                     Plant IT / QA Email *
                   </label>
                   <input
@@ -589,13 +606,13 @@ export const SuperAdminPage: React.FC = () => {
                     placeholder="qa.plant@zydus.com"
                     value={newEmail}
                     onChange={(e) => setNewEmail(e.target.value)}
-                    className="w-full px-3.5 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-900 font-medium focus:ring-2 focus:ring-brand-500 focus:outline-none"
+                    className="w-full px-4 py-2.5 bg-[#F7F7F8] border border-transparent rounded-[10px] text-[13px] text-[#030229] font-medium focus:bg-white focus:border-[#605BFF]/40 focus:outline-none transition"
                   />
                 </div>
 
                 <div>
-                  <label className="block text-xs font-bold text-slate-700 mb-1">
-                    Certified GS1 Prefix * <span className="text-[10px] text-slate-400 font-normal">(3 to 11 digits)</span>
+                  <label className="block text-[12.5px] font-semibold text-[#030229] mb-1.5">
+                    Certified GS1 Prefix * <span className="text-[10.5px] text-[#9CA3AF] font-normal">(3 to 11 digits)</span>
                   </label>
                   <input
                     type="text"
@@ -605,23 +622,23 @@ export const SuperAdminPage: React.FC = () => {
                     placeholder="e.g. 890 or 8901234"
                     value={newGs1Prefix}
                     onChange={(e) => setNewGs1Prefix(e.target.value.replace(/\D/g, ''))}
-                    className="w-full px-3.5 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-900 font-mono font-bold focus:ring-2 focus:ring-brand-500 focus:outline-none"
+                    className="w-full px-4 py-2.5 bg-[#F7F7F8] border border-transparent rounded-[10px] text-xs text-[#030229] font-mono font-bold focus:bg-white focus:border-[#605BFF]/40 focus:outline-none transition"
                   />
-                  <div className="text-[10px] text-slate-400 mt-1">
+                  <div className="text-[10.5px] text-[#9CA3AF] mt-1">
                     Accepts certified GS1 prefix (e.g. 890 or 8901234)
                   </div>
                 </div>
               </div>
 
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-2 gap-3.5">
                 <div>
-                  <label className="block text-xs font-bold text-slate-700 mb-1">
+                  <label className="block text-[12.5px] font-semibold text-[#030229] mb-1.5">
                     License Edition
                   </label>
                   <select
                     value={newEdition}
                     onChange={(e) => setNewEdition(e.target.value as any)}
-                    className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-900 font-medium focus:ring-2 focus:ring-brand-500 focus:outline-none"
+                    className="w-full px-4 py-2.5 bg-[#F7F7F8] border border-transparent rounded-[10px] text-[13px] text-[#030229] font-medium focus:bg-white focus:border-[#605BFF]/40 focus:outline-none transition"
                   >
                     <option value="Enterprise Unlimited Traceability">Enterprise Unlimited</option>
                     <option value="Standard GxP Plant Edition">Standard GxP Plant</option>
@@ -630,47 +647,47 @@ export const SuperAdminPage: React.FC = () => {
                 </div>
 
                 <div>
-                  <label className="block text-xs font-bold text-slate-700 mb-1">
+                  <label className="block text-[12.5px] font-semibold text-[#030229] mb-1.5">
                     Valid Until
                   </label>
                   <input
                     type="date"
                     value={newValidUntil}
                     onChange={(e) => setNewValidUntil(e.target.value)}
-                    className="w-full px-3.5 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-900 font-medium focus:ring-2 focus:ring-brand-500 focus:outline-none"
+                    className="w-full px-4 py-2.5 bg-[#F7F7F8] border border-transparent rounded-[10px] text-[13px] text-[#030229] font-medium focus:bg-white focus:border-[#605BFF]/40 focus:outline-none transition"
                   />
                 </div>
               </div>
 
               {/* Error Alert inside Form */}
               {onboardError && (
-                <div className="p-3 rounded-2xl bg-rose-50 border border-rose-200 text-rose-700 text-xs flex items-start gap-2">
-                  <AlertTriangle className="w-4 h-4 shrink-0 text-rose-600 mt-0.5" />
+                <div className="p-3.5 rounded-[12px] bg-[#FDECEC] text-[#D11A2A] text-xs flex items-start gap-2">
+                  <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" />
                   <span>{onboardError}</span>
                 </div>
               )}
 
-              <div className="pt-3 border-t border-slate-200 flex items-center justify-end gap-2">
+              <div className="pt-4 border-t border-slate-100 flex items-center justify-end gap-2.5">
                 <button
                   type="button"
                   disabled={isSubmitting}
                   onClick={() => setModalOpen(false)}
-                  className="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold rounded-xl transition disabled:opacity-50"
+                  className="px-4 py-2.5 bg-[#F7F7F8] hover:bg-slate-200/70 text-[#030229] text-[13px] font-semibold rounded-[10px] transition disabled:opacity-50"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={isSubmitting}
-                  className="px-4 py-2 bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-500 hover:to-indigo-500 text-white text-xs font-bold rounded-xl shadow-md transition disabled:opacity-50 flex items-center gap-1.5"
+                  className="px-5 py-2.5 bg-[#605BFF] hover:bg-[#4B45E5] text-white text-[13px] font-semibold rounded-[10px] transition disabled:opacity-50 flex items-center gap-1.5"
                 >
                   {isSubmitting ? (
                     <>
                       <RefreshCw className="w-3.5 h-3.5 animate-spin" />
-                      <span>Provisioning & Dispatching Email...</span>
+                      <span>Provisioning &amp; Dispatching Email...</span>
                     </>
                   ) : (
-                    <span>Provision Tenant & Issue License</span>
+                    <span>Provision Tenant &amp; Issue License</span>
                   )}
                 </button>
               </div>
@@ -679,116 +696,116 @@ export const SuperAdminPage: React.FC = () => {
         </div>
       )}
 
-      {/* Onboard Success Modal with Generated Temporary Password & Email Dispatch */}
+      {/* Onboard Success Modal */}
       {successData && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 backdrop-blur-xs p-4 animate-in fade-in duration-200">
-          <div className="bg-white rounded-3xl shadow-2xl border border-slate-200 max-w-lg w-full p-6 text-slate-900 relative">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#030229]/35 backdrop-blur-xs p-4 animate-in fade-in duration-200">
+          <div className="bg-white rounded-[20px] shadow-[0_24px_60px_rgba(3,2,41,0.18)] max-w-lg w-full p-7 text-[#030229] relative">
             <button
               onClick={() => setSuccessData(null)}
-              className="absolute top-5 right-5 text-slate-400 hover:text-slate-700 p-1 rounded-lg"
+              className="absolute top-6 right-6 w-8 h-8 rounded-full bg-[#F7F7F8] text-[#6E7191] hover:text-[#030229] flex items-center justify-center transition"
             >
-              <X className="w-5 h-5" />
+              <X className="w-4 h-4" />
             </button>
 
-            <div className="flex items-center gap-3 pb-4 border-b border-slate-100">
-              <div className="w-12 h-12 rounded-2xl bg-emerald-100 text-emerald-600 flex items-center justify-center shrink-0">
-                <CheckCircle2 className="w-7 h-7" />
+            <div className="flex items-center gap-3.5 pb-4 border-b border-slate-100">
+              <div className="w-12 h-12 rounded-full bg-[#E7F6EC] text-[#2B9A58] flex items-center justify-center shrink-0">
+                <CheckCircle2 className="w-6 h-6" />
               </div>
               <div>
-                <span className="text-[10px] font-black uppercase tracking-wider text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full border border-emerald-200">
+                <span className="text-[10.5px] font-bold uppercase tracking-wider text-[#2B9A58] bg-[#E7F6EC] px-2.5 py-0.5 rounded-full">
                   Provisioning Complete · 21 CFR Part 11
                 </span>
-                <h3 className="font-extrabold text-lg text-slate-900 mt-0.5">
-                  Tenant Onboarded & Credentials Dispatched
+                <h3 className="font-bold text-lg text-[#030229] mt-1">
+                  Tenant Onboarded &amp; Credentials Dispatched
                 </h3>
               </div>
             </div>
 
-            <div className="mt-4 space-y-3.5">
+            <div className="mt-4 space-y-4">
               {/* Tenant Metadata Card */}
-              <div className="bg-slate-50 rounded-2xl p-3.5 border border-slate-200/80 space-y-2 text-xs">
+              <div className="bg-[#F7F7FB] rounded-[14px] p-4 space-y-2.5 text-xs">
                 <div className="flex justify-between items-center">
-                  <span className="text-slate-500 font-medium">Organization / Plant:</span>
-                  <span className="font-bold text-slate-900">{successData.organization.name}</span>
+                  <span className="text-[#6E7191] font-medium">Organization / Plant:</span>
+                  <span className="font-bold text-[#030229]">{successData.organization.name}</span>
                 </div>
                 <div className="flex justify-between items-center">
-                  <span className="text-slate-500 font-medium">Assigned Org ID:</span>
-                  <span className="font-mono font-bold text-purple-700 bg-purple-50 px-2 py-0.5 rounded border border-purple-200">
+                  <span className="text-[#6E7191] font-medium">Assigned Org ID:</span>
+                  <span className="font-mono font-bold text-[#605BFF] bg-[#EFEFFF] px-2.5 py-0.5 rounded-[6px]">
                     {successData.organization.id}
                   </span>
                 </div>
                 <div className="flex justify-between items-center">
-                  <span className="text-slate-500 font-medium">GS1 Company Prefix:</span>
-                  <span className="font-mono font-bold text-slate-900">
+                  <span className="text-[#6E7191] font-medium">GS1 Company Prefix:</span>
+                  <span className="font-mono font-bold text-[#030229]">
                     {successData.organization.gs1Prefix}
                   </span>
                 </div>
                 <div className="flex justify-between items-center">
-                  <span className="text-slate-500 font-medium">Plant Admin Email:</span>
-                  <span className="font-bold text-brand-700 font-mono">
+                  <span className="text-[#6E7191] font-medium">Plant Admin Email:</span>
+                  <span className="font-bold text-[#605BFF] font-mono">
                     {successData.adminUser.email}
                   </span>
                 </div>
               </div>
 
               {/* Zero-Knowledge Security Card */}
-              <div className="bg-slate-900 text-white rounded-2xl p-4 shadow-inner border border-slate-800">
-                <div className="flex items-center justify-between mb-2">
-                  <div className="flex items-center gap-2 text-xs font-bold text-slate-200">
-                    <ShieldCheck className="w-4 h-4 text-emerald-400" />
+              <div className="bg-[#030229] text-white rounded-[14px] p-4">
+                <div className="flex items-center justify-between mb-2.5">
+                  <div className="flex items-center gap-2 text-xs font-bold text-white">
+                    <ShieldCheck className="w-4 h-4 text-[#2B9A58]" />
                     <span>21 CFR Part 11 Zero-Knowledge Dispatch</span>
                   </div>
-                  <span className="text-[10px] bg-emerald-500/20 text-emerald-300 font-bold px-2 py-0.5 rounded-full border border-emerald-500/30">
+                  <span className="text-[10px] bg-[#2B9A58]/20 text-[#2B9A58] font-bold px-2.5 py-0.5 rounded-full">
                     BACKEND ENCRYPTED
                   </span>
                 </div>
 
-                <div className="bg-slate-950/70 border border-slate-800 rounded-xl p-3 text-xs space-y-2">
+                <div className="bg-white/5 border border-white/10 rounded-[10px] p-3 text-xs space-y-2">
                   <div className="flex items-center justify-between">
-                    <span className="text-slate-400">Recipient Email:</span>
-                    <span className="font-mono font-bold text-purple-300">{successData.adminUser.email}</span>
+                    <span className="text-white/60">Recipient Email:</span>
+                    <span className="font-mono font-bold text-[#A5A2FF]">{successData.adminUser.email}</span>
                   </div>
                   <div className="flex items-center justify-between">
-                    <span className="text-slate-400">Credential Status:</span>
-                    <span className="font-bold text-emerald-400 flex items-center gap-1">
+                    <span className="text-white/60">Credential Status:</span>
+                    <span className="font-bold text-[#2B9A58] flex items-center gap-1">
                       <Check className="w-3.5 h-3.5" />
                       <span>Sent Directly to Client Inbox</span>
                     </span>
                   </div>
                   <div className="flex items-center justify-between">
-                    <span className="text-slate-400">Password Privacy:</span>
-                    <span className="font-mono text-slate-300 text-[11px]">•••••••••••• (Hidden from SuperAdmin)</span>
+                    <span className="text-white/60">Password Privacy:</span>
+                    <span className="font-mono text-white/70 text-[11px]">•••••••••••• (Hidden from SuperAdmin)</span>
                   </div>
                 </div>
 
-                <p className="text-[11px] text-slate-400 mt-2.5 leading-relaxed">
-                  🛡️ <strong>Compliance Protection:</strong> To eliminate credential leak risks, temporary passwords are generated in server memory, dispatched directly via authenticated SMTP, and never exposed to the SuperAdmin browser session.
+                <p className="text-[11px] text-white/65 mt-2.5 leading-relaxed">
+                  <strong>Compliance Protection:</strong> To eliminate credential leak risks, temporary passwords are generated in server memory, dispatched directly via authenticated SMTP, and never exposed to the SuperAdmin browser session.
                 </p>
               </div>
 
               {/* Email Dispatch Confirmation */}
               {successData.emailDispatch?.dispatched ? (
-                <div className="bg-emerald-50/80 border border-emerald-200 rounded-2xl p-3 flex items-start gap-2.5 text-xs text-emerald-800">
-                  <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" />
-                  <div className="space-y-0.5">
+                <div className="bg-[#E7F6EC] rounded-[12px] p-3.5 flex items-start gap-2.5 text-xs text-[#2B9A58]">
+                  <CheckCircle2 className="w-4 h-4 shrink-0 mt-0.5" />
+                  <div className="space-y-0.5 w-full">
                     <div className="flex items-center justify-between">
-                      <p className="font-bold text-emerald-900">Email Delivered via Hostinger SMTP</p>
-                      <span className="text-[10px] bg-emerald-200 text-emerald-800 px-1.5 py-0.2 rounded-full font-mono font-semibold">SMTP 250 OK</span>
+                      <p className="font-bold">Email Delivered via Hostinger SMTP</p>
+                      <span className="text-[10px] bg-white text-[#2B9A58] px-2 py-0.5 rounded-full font-mono font-semibold">SMTP 250 OK</span>
                     </div>
-                    <p className="text-[11px] text-emerald-700 leading-normal">
+                    <p className="text-[11px] text-[#030229] leading-normal">
                       Welcome email and temporary password successfully dispatched by the backend to <strong>{successData.adminUser.email}</strong>.
                     </p>
                   </div>
                 </div>
               ) : (
-                <div className="bg-amber-50/90 border border-amber-200 rounded-2xl p-3 flex items-start gap-2.5 text-xs text-amber-900">
-                  <Mail className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
+                <div className="bg-[#FFF8E7] rounded-[12px] p-3.5 flex items-start gap-2.5 text-xs text-[#D97706]">
+                  <Mail className="w-4 h-4 shrink-0 mt-0.5" />
                   <div className="space-y-1 w-full">
                     <div className="flex items-center justify-between">
-                      <p className="font-bold text-amber-900">Email Dispatch Status</p>
-                      <span className="text-[10px] bg-amber-200/80 text-amber-900 px-1.5 py-0.5 rounded-full font-mono font-semibold">NOTIFICATION</span>
+                      <p className="font-bold">Email Dispatch Status</p>
+                      <span className="text-[10px] bg-white text-[#D97706] px-2 py-0.5 rounded-full font-mono font-semibold">NOTIFICATION</span>
                     </div>
-                    <p className="text-[11px] text-amber-800 leading-normal">
+                    <p className="text-[11px] text-[#030229] leading-normal">
                       {successData.emailDispatch?.dispatch_note || 'Email processed by backend dispatch engine.'}
                     </p>
                   </div>
@@ -800,7 +817,7 @@ export const SuperAdminPage: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setSuccessData(null)}
-                className="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold rounded-xl transition"
+                className="px-4 py-2.5 bg-[#F7F7F8] hover:bg-slate-200/70 text-[#030229] text-[13px] font-semibold rounded-[10px] transition"
               >
                 Close
               </button>
@@ -808,7 +825,7 @@ export const SuperAdminPage: React.FC = () => {
               <button
                 type="button"
                 onClick={handleNavigateToLoginWithCredentials}
-                className="px-4 py-2 bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-500 hover:to-indigo-500 text-white text-xs font-bold rounded-xl shadow-md transition flex items-center gap-1.5 active:scale-95"
+                className="px-5 py-2.5 bg-[#605BFF] hover:bg-[#4B45E5] text-white text-[13px] font-semibold rounded-[10px] transition flex items-center gap-1.5 active:scale-[0.98]"
               >
                 <span>Test Sign-In as This Tenant</span>
                 <ExternalLink className="w-3.5 h-3.5" />
@@ -820,64 +837,64 @@ export const SuperAdminPage: React.FC = () => {
 
       {/* Permanent Delete Confirmation Modal */}
       {orgToDelete && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 backdrop-blur-xs p-4 animate-in fade-in duration-150">
-          <div className="bg-white rounded-3xl shadow-2xl border border-rose-200 max-w-md w-full p-6 text-slate-900 relative">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#030229]/35 backdrop-blur-xs p-4 animate-in fade-in duration-150">
+          <div className="bg-white rounded-[20px] shadow-[0_24px_60px_rgba(3,2,41,0.18)] max-w-md w-full p-7 text-[#030229] relative">
             <button
               disabled={isDeleting}
               onClick={() => setOrgToDelete(null)}
-              className="absolute top-5 right-5 text-slate-400 hover:text-slate-700 p-1 rounded-lg"
+              className="absolute top-6 right-6 w-8 h-8 rounded-full bg-[#F7F7F8] text-[#6E7191] hover:text-[#030229] flex items-center justify-center transition"
             >
-              <X className="w-5 h-5" />
+              <X className="w-4 h-4" />
             </button>
 
-            <div className="flex items-center gap-3 pb-4 border-b border-rose-100">
-              <div className="w-12 h-12 rounded-2xl bg-rose-100 text-rose-600 flex items-center justify-center shrink-0">
-                <Trash2 className="w-6 h-6" />
+            <div className="flex items-center gap-3.5 pb-4 border-b border-slate-100">
+              <div className="w-11 h-11 rounded-full bg-[#FDECEC] text-[#D11A2A] flex items-center justify-center shrink-0">
+                <Trash2 className="w-5 h-5" />
               </div>
               <div>
-                <span className="text-[10px] font-black uppercase tracking-wider text-rose-700 bg-rose-50 px-2 py-0.5 rounded-full border border-rose-200">
+                <span className="text-[10.5px] font-bold uppercase tracking-wider text-[#D11A2A] bg-[#FDECEC] px-2.5 py-0.5 rounded-full">
                   Irreversible Decommissioning
                 </span>
-                <h3 className="font-extrabold text-base text-slate-900 mt-0.5">
+                <h3 className="font-bold text-base text-[#030229] mt-1">
                   Permanently Delete Organization?
                 </h3>
               </div>
             </div>
 
             <div className="mt-4 space-y-3.5">
-              <div className="p-3.5 bg-slate-50 border border-slate-200 rounded-2xl text-xs space-y-1.5">
+              <div className="p-4 bg-[#F7F7FB] rounded-[14px] text-xs space-y-2">
                 <div className="flex justify-between items-center">
-                  <span className="text-slate-500 font-medium">Organization Name:</span>
-                  <span className="font-bold text-slate-900">{orgToDelete.name}</span>
+                  <span className="text-[#6E7191] font-medium">Organization Name:</span>
+                  <span className="font-bold text-[#030229]">{orgToDelete.name}</span>
                 </div>
                 <div className="flex justify-between items-center">
-                  <span className="text-slate-500 font-medium">Tenant Org ID:</span>
-                  <span className="font-mono font-bold text-purple-700 bg-purple-50 px-2 py-0.5 rounded border border-purple-200">
+                  <span className="text-[#6E7191] font-medium">Tenant Org ID:</span>
+                  <span className="font-mono font-bold text-[#605BFF] bg-[#EFEFFF] px-2.5 py-0.5 rounded-[6px]">
                     {orgToDelete.id}
                   </span>
                 </div>
                 <div className="flex justify-between items-center">
-                  <span className="text-slate-500 font-medium">Certified GS1 Prefix:</span>
-                  <span className="font-mono font-bold text-slate-900">{orgToDelete.gs1Prefix}</span>
+                  <span className="text-[#6E7191] font-medium">Certified GS1 Prefix:</span>
+                  <span className="font-mono font-bold text-[#030229]">{orgToDelete.gs1Prefix}</span>
                 </div>
                 <div className="flex justify-between items-center">
-                  <span className="text-slate-500 font-medium">Plant Location:</span>
-                  <span className="text-slate-700 font-medium">{orgToDelete.plantLocation}</span>
+                  <span className="text-[#6E7191] font-medium">Plant Location:</span>
+                  <span className="text-[#030229] font-medium">{orgToDelete.plantLocation}</span>
                 </div>
               </div>
 
-              <div className="p-3 rounded-2xl bg-rose-50 border border-rose-200 text-rose-800 text-xs flex items-start gap-2.5">
-                <AlertTriangle className="w-4 h-4 text-rose-600 shrink-0 mt-0.5" />
+              <div className="p-3.5 rounded-[12px] bg-[#FDECEC] text-[#D11A2A] text-xs flex items-start gap-2.5">
+                <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" />
                 <div className="space-y-0.5">
                   <span className="font-bold">21 CFR Part 11 Regulatory Warning</span>
-                  <p className="text-[11px] text-rose-700 leading-normal">
+                  <p className="text-[11px] text-[#030229] leading-normal">
                     This action will permanently delete this client organization, all plant admin accounts, printer settings, and batch serializations from the database. This action cannot be undone.
                   </p>
                 </div>
               </div>
 
               {deleteError && (
-                <div className="p-3 rounded-2xl bg-rose-100 border border-rose-300 text-rose-800 text-xs font-bold flex items-center gap-2">
+                <div className="p-3 rounded-[12px] bg-[#FDECEC] text-[#D11A2A] text-xs font-bold flex items-center gap-2">
                   <AlertTriangle className="w-4 h-4 shrink-0" />
                   <span>{deleteError}</span>
                 </div>
@@ -889,7 +906,7 @@ export const SuperAdminPage: React.FC = () => {
                 type="button"
                 disabled={isDeleting}
                 onClick={() => setOrgToDelete(null)}
-                className="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold rounded-xl transition disabled:opacity-50"
+                className="px-4 py-2.5 bg-[#F7F7F8] hover:bg-slate-200/70 text-[#030229] text-[13px] font-semibold rounded-[10px] transition disabled:opacity-50"
               >
                 Cancel
               </button>
@@ -897,7 +914,7 @@ export const SuperAdminPage: React.FC = () => {
                 type="button"
                 disabled={isDeleting}
                 onClick={handleConfirmDelete}
-                className="px-4 py-2 bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold rounded-xl shadow-md transition disabled:opacity-50 flex items-center gap-1.5 active:scale-95"
+                className="px-5 py-2.5 bg-[#D11A2A] hover:bg-[#b51422] text-white text-[13px] font-semibold rounded-[10px] transition disabled:opacity-50 flex items-center gap-1.5"
               >
                 {isDeleting ? (
                   <>
@@ -918,73 +935,75 @@ export const SuperAdminPage: React.FC = () => {
 
       {/* Email & SMTP Configuration Modal */}
       {mailModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 backdrop-blur-xs p-4 animate-in fade-in duration-200">
-          <div className="bg-white rounded-3xl shadow-2xl border border-slate-200 max-w-2xl w-full p-6 text-slate-900 relative max-h-[90vh] flex flex-col">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#030229]/35 backdrop-blur-xs p-4 animate-in fade-in duration-200">
+          <div className="bg-white rounded-[20px] shadow-[0_24px_60px_rgba(3,2,41,0.18)] max-w-2xl w-full p-7 text-[#030229] relative max-h-[90vh] flex flex-col">
             <button
               onClick={() => setMailModalOpen(false)}
-              className="absolute top-5 right-5 text-slate-400 hover:text-slate-700 p-1 rounded-lg"
+              className="absolute top-6 right-6 w-8 h-8 rounded-full bg-[#F7F7F8] text-[#6E7191] hover:text-[#030229] flex items-center justify-center transition"
             >
-              <X className="w-5 h-5" />
+              <X className="w-4 h-4" />
             </button>
 
             {/* Modal Header */}
-            <div className="flex items-center gap-3 pb-4 border-b border-slate-100 shrink-0">
-              <div className="w-12 h-12 rounded-2xl bg-gradient-to-tr from-purple-600 to-indigo-600 text-white flex items-center justify-center shrink-0 shadow-md">
-                <Mail className="w-6 h-6" />
+            <div className="flex items-center gap-3.5 pb-4 border-b border-slate-100 shrink-0">
+              <div className="w-11 h-11 rounded-full bg-[#EFEFFF] text-[#605BFF] flex items-center justify-center shrink-0">
+                <Mail className="w-5 h-5" />
               </div>
               <div className="flex-1">
-                <div className="flex items-center gap-2">
-                  <h3 className="font-extrabold text-base text-slate-900">
-                    SMTP & Email Dispatcher Engine
+                <div className="flex items-center gap-2.5 flex-wrap">
+                  <h3 className="font-bold text-[17px] text-[#030229]">
+                    SMTP &amp; Email Dispatcher Engine
                   </h3>
                   {mailConfigured ? (
-                    <span className="text-[10px] bg-emerald-100 text-emerald-800 font-bold px-2 py-0.5 rounded-full border border-emerald-300">
+                    <span className="text-[10.5px] bg-[#E7F6EC] text-[#2B9A58] font-bold px-2.5 py-0.5 rounded-full">
                       ✓ LIVE DISPATCH READY
                     </span>
                   ) : (
-                    <span className="text-[10px] bg-amber-100 text-amber-900 font-bold px-2 py-0.5 rounded-full border border-amber-300">
+                    <span className="text-[10.5px] bg-[#FFF8E7] text-[#D97706] font-bold px-2.5 py-0.5 rounded-full">
                       ⚠ CREDENTIALS REQUIRED
                     </span>
                   )}
                 </div>
-                <p className="text-xs text-slate-500 mt-0.5">
+                <p className="text-xs text-[#6E7191] mt-0.5">
                   Configure authenticated SMTP to deliver client onboarding credentials straight into inboxes.
                 </p>
               </div>
             </div>
 
-            {/* Tabs Header */}
-            <div className="flex items-center gap-2 border-b border-slate-100 pt-3 pb-2 text-xs font-bold shrink-0">
-              <button
-                type="button"
-                onClick={() => setActiveMailTab('config')}
-                className={`px-3 py-1.5 rounded-lg flex items-center gap-1.5 transition ${
-                  activeMailTab === 'config'
-                    ? 'bg-purple-100 text-purple-800 font-bold'
-                    : 'text-slate-500 hover:bg-slate-100'
-                }`}
-              >
-                <Sliders className="w-3.5 h-3.5" />
-                <span>SMTP Configuration</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  setActiveMailTab('logs');
-                  fetchMailSettings();
-                }}
-                className={`px-3 py-1.5 rounded-lg flex items-center gap-1.5 transition ${
-                  activeMailTab === 'logs'
-                    ? 'bg-purple-100 text-purple-800 font-bold'
-                    : 'text-slate-500 hover:bg-slate-100'
-                }`}
-              >
-                <Clock className="w-3.5 h-3.5" />
-                <span>Sent Credentials Log</span>
-                <span className="bg-slate-200 text-slate-700 text-[10px] px-1.5 py-0.2 rounded-full">
-                  {recentEmailLogs.length}
-                </span>
-              </button>
+            {/* Pill Tabs Header */}
+            <div className="pt-3.5 pb-2 shrink-0">
+              <div className="inline-flex bg-[#F7F7F8] p-1 rounded-[10px] gap-1 text-xs font-semibold">
+                <button
+                  type="button"
+                  onClick={() => setActiveMailTab('config')}
+                  className={`px-3.5 py-1.5 rounded-[8px] flex items-center gap-1.5 transition ${
+                    activeMailTab === 'config'
+                      ? 'bg-white text-[#605BFF] shadow-[0_2px_8px_rgba(11,16,38,0.06)]'
+                      : 'text-[#6E7191] hover:text-[#030229]'
+                  }`}
+                >
+                  <Sliders className="w-3.5 h-3.5" />
+                  <span>SMTP Configuration</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setActiveMailTab('logs');
+                    fetchMailSettings();
+                  }}
+                  className={`px-3.5 py-1.5 rounded-[8px] flex items-center gap-1.5 transition ${
+                    activeMailTab === 'logs'
+                      ? 'bg-white text-[#605BFF] shadow-[0_2px_8px_rgba(11,16,38,0.06)]'
+                      : 'text-[#6E7191] hover:text-[#030229]'
+                  }`}
+                >
+                  <Clock className="w-3.5 h-3.5" />
+                  <span>Sent Credentials Log</span>
+                  <span className="bg-[#EFEFFF] text-[#605BFF] text-[10px] px-1.5 py-0.5 rounded-full font-bold">
+                    {recentEmailLogs.length}
+                  </span>
+                </button>
+              </div>
             </div>
 
             {/* Modal Scrollable Body */}
@@ -994,22 +1013,22 @@ export const SuperAdminPage: React.FC = () => {
                   {/* Status / Alert Banner */}
                   {mailStatusMsg && (
                     <div
-                      className={`p-3.5 rounded-2xl border text-xs ${
+                      className={`p-3.5 rounded-[12px] text-xs ${
                         mailStatusMsg.type === 'success'
-                          ? 'bg-emerald-50 border-emerald-200 text-emerald-900'
-                          : 'bg-rose-50 border-rose-200 text-rose-900'
+                          ? 'bg-[#E7F6EC] text-[#2B9A58]'
+                          : 'bg-[#FDECEC] text-[#D11A2A]'
                       }`}
                     >
                       <div className="flex items-start gap-2">
                         {mailStatusMsg.type === 'success' ? (
-                          <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" />
+                          <CheckCircle2 className="w-4 h-4 shrink-0 mt-0.5" />
                         ) : (
-                          <AlertTriangle className="w-4 h-4 text-rose-600 shrink-0 mt-0.5" />
+                          <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" />
                         )}
                         <div className="space-y-1">
                           <p className="font-bold">{mailStatusMsg.text}</p>
                           {mailStatusMsg.log && (
-                            <pre className="text-[10px] font-mono bg-white/80 p-2 rounded border border-rose-200 overflow-x-auto whitespace-pre-wrap max-h-32">
+                            <pre className="text-[10.5px] font-mono bg-white/90 p-2 rounded-[8px] overflow-x-auto whitespace-pre-wrap max-h-32 text-[#030229]">
                               {mailStatusMsg.log}
                             </pre>
                           )}
@@ -1020,10 +1039,10 @@ export const SuperAdminPage: React.FC = () => {
 
                   {/* Provider Presets */}
                   <div>
-                    <label className="block text-[11px] font-bold text-slate-500 uppercase tracking-wider mb-1.5">
+                    <label className="block text-[11px] font-bold text-[#6E7191] uppercase tracking-wider mb-2">
                       Quick Provider Presets
                     </label>
-                    <div className="grid grid-cols-2 gap-2">
+                    <div className="grid grid-cols-2 gap-2.5">
                       <button
                         type="button"
                         onClick={() => {
@@ -1031,14 +1050,14 @@ export const SuperAdminPage: React.FC = () => {
                           setMailPort(465);
                           setMailSecure('ssl');
                         }}
-                        className={`p-2.5 rounded-xl border text-xs text-left transition ${
+                        className={`p-3 rounded-[12px] text-xs text-left transition ${
                           mailHost === 'smtp.gmail.com'
-                            ? 'border-purple-500 bg-purple-50/50 text-purple-900 font-bold'
-                            : 'border-slate-200 hover:bg-slate-50 text-slate-700'
+                            ? 'bg-[#EFEFFF] text-[#605BFF] ring-2 ring-[#605BFF] font-bold'
+                            : 'bg-[#F7F7F8] hover:bg-[#EFEFFF]/50 text-[#030229]'
                         }`}
                       >
                         <div className="font-bold">Google Mail (Gmail)</div>
-                        <div className="text-[10px] text-slate-500">smtp.gmail.com:465 SSL</div>
+                        <div className="text-[10.5px] opacity-75">smtp.gmail.com:465 SSL</div>
                       </button>
 
                       <button
@@ -1048,48 +1067,48 @@ export const SuperAdminPage: React.FC = () => {
                           setMailPort(465);
                           setMailSecure('ssl');
                         }}
-                        className={`p-2.5 rounded-xl border text-xs text-left transition ${
+                        className={`p-3 rounded-[12px] text-xs text-left transition ${
                           mailHost === 'smtp.hostinger.com'
-                            ? 'border-purple-500 bg-purple-50/50 text-purple-900 font-bold'
-                            : 'border-slate-200 hover:bg-slate-50 text-slate-700'
+                            ? 'bg-[#EFEFFF] text-[#605BFF] ring-2 ring-[#605BFF] font-bold'
+                            : 'bg-[#F7F7F8] hover:bg-[#EFEFFF]/50 text-[#030229]'
                         }`}
                       >
                         <div className="font-bold">Hostinger Webmail</div>
-                        <div className="text-[10px] text-slate-500">smtp.hostinger.com:465 SSL</div>
+                        <div className="text-[10.5px] opacity-75">smtp.hostinger.com:465 SSL</div>
                       </button>
                     </div>
                   </div>
 
                   {/* Gmail Help Card */}
                   {mailHost.includes('gmail') && (
-                    <div className="bg-blue-50/70 border border-blue-200 rounded-2xl p-3 text-xs text-blue-950 space-y-1.5">
-                      <div className="font-bold flex items-center gap-1.5 text-blue-900">
+                    <div className="bg-[#EEF4FF] rounded-[12px] p-3.5 text-xs text-[#030229] space-y-1.5">
+                      <div className="font-bold flex items-center gap-1.5 text-[#3A7AFE]">
                         <span>How to get your Gmail Sender Password in 1 minute:</span>
                       </div>
-                      <ol className="list-decimal list-inside space-y-1 text-[11px] text-blue-900 leading-relaxed pl-1">
-                        <li>Ensure <strong>2-Step Verification</strong> is enabled on your Google Account.</li>
+                      <ol className="list-decimal list-inside space-y-1 text-[11.5px] text-[#6E7191] leading-relaxed pl-1">
+                        <li>Ensure <strong className="text-[#030229]">2-Step Verification</strong> is enabled on your Google Account.</li>
                         <li>
                           Open{' '}
                           <a
                             href="https://myaccount.google.com/apppasswords"
                             target="_blank"
                             rel="noreferrer"
-                            className="font-bold text-blue-700 underline inline-flex items-center gap-0.5"
+                            className="font-bold text-[#605BFF] underline inline-flex items-center gap-0.5"
                           >
                             <span>Google App Passwords</span>
                             <ExternalLink className="w-3 h-3" />
                           </a>
                         </li>
-                        <li>Create an App Password (name it e.g. <code className="bg-blue-100 px-1 py-0.5 rounded">PharmLabel</code>).</li>
-                        <li>Paste the generated <strong>16-character code</strong> into the App Password field below.</li>
+                        <li>Create an App Password (name it e.g. <code className="bg-white px-1.5 py-0.5 rounded text-[#605BFF]">PharmLabel</code>).</li>
+                        <li>Paste the generated <strong className="text-[#030229]">16-character code</strong> into the App Password field below.</li>
                       </ol>
                     </div>
                   )}
 
                   {/* Form Grid */}
-                  <div className="grid grid-cols-2 gap-3 text-xs">
+                  <div className="grid grid-cols-2 gap-3.5 text-xs">
                     <div>
-                      <label className="block text-[11px] font-bold text-slate-700 mb-1">
+                      <label className="block text-[12px] font-semibold text-[#030229] mb-1.5">
                         SMTP Host *
                       </label>
                       <input
@@ -1097,13 +1116,13 @@ export const SuperAdminPage: React.FC = () => {
                         value={mailHost}
                         onChange={e => setMailHost(e.target.value)}
                         placeholder="smtp.gmail.com"
-                        className="w-full px-3 py-2 border border-slate-200 rounded-xl font-mono text-xs focus:outline-none focus:ring-2 focus:ring-purple-500"
+                        className="w-full px-3.5 py-2.5 bg-[#F7F7F8] border border-transparent rounded-[10px] font-mono text-xs text-[#030229] focus:bg-white focus:border-[#605BFF]/40 focus:outline-none transition"
                       />
                     </div>
 
-                    <div className="grid grid-cols-2 gap-2">
+                    <div className="grid grid-cols-2 gap-2.5">
                       <div>
-                        <label className="block text-[11px] font-bold text-slate-700 mb-1">
+                        <label className="block text-[12px] font-semibold text-[#030229] mb-1.5">
                           Port *
                         </label>
                         <input
@@ -1111,17 +1130,17 @@ export const SuperAdminPage: React.FC = () => {
                           value={mailPort}
                           onChange={e => setMailPort(Number(e.target.value))}
                           placeholder="465"
-                          className="w-full px-3 py-2 border border-slate-200 rounded-xl font-mono text-xs focus:outline-none focus:ring-2 focus:ring-purple-500"
+                          className="w-full px-3.5 py-2.5 bg-[#F7F7F8] border border-transparent rounded-[10px] font-mono text-xs text-[#030229] focus:bg-white focus:border-[#605BFF]/40 focus:outline-none transition"
                         />
                       </div>
                       <div>
-                        <label className="block text-[11px] font-bold text-slate-700 mb-1">
+                        <label className="block text-[12px] font-semibold text-[#030229] mb-1.5">
                           Security
                         </label>
                         <select
                           value={mailSecure}
                           onChange={e => setMailSecure(e.target.value as 'ssl' | 'tls')}
-                          className="w-full px-3 py-2 border border-slate-200 rounded-xl text-xs focus:outline-none focus:ring-2 focus:ring-purple-500 bg-white"
+                          className="w-full px-3 py-2.5 bg-[#F7F7F8] border border-transparent rounded-[10px] text-xs text-[#030229] focus:bg-white focus:border-[#605BFF]/40 focus:outline-none transition"
                         >
                           <option value="ssl">SSL (465)</option>
                           <option value="tls">STARTTLS (587)</option>
@@ -1130,7 +1149,7 @@ export const SuperAdminPage: React.FC = () => {
                     </div>
 
                     <div>
-                      <label className="block text-[11px] font-bold text-slate-700 mb-1">
+                      <label className="block text-[12px] font-semibold text-[#030229] mb-1.5">
                         Sender Email (Username) *
                       </label>
                       <input
@@ -1138,12 +1157,12 @@ export const SuperAdminPage: React.FC = () => {
                         value={mailUser}
                         onChange={e => setMailUser(e.target.value)}
                         placeholder="e.g. sender@gmail.com"
-                        className="w-full px-3 py-2 border border-slate-200 rounded-xl text-xs focus:outline-none focus:ring-2 focus:ring-purple-500"
+                        className="w-full px-3.5 py-2.5 bg-[#F7F7F8] border border-transparent rounded-[10px] text-xs text-[#030229] focus:bg-white focus:border-[#605BFF]/40 focus:outline-none transition"
                       />
                     </div>
 
                     <div>
-                      <label className="block text-[11px] font-bold text-slate-700 mb-1">
+                      <label className="block text-[12px] font-semibold text-[#030229] mb-1.5">
                         App Password / Secret *
                       </label>
                       <div className="relative">
@@ -1152,20 +1171,20 @@ export const SuperAdminPage: React.FC = () => {
                           value={mailPass}
                           onChange={e => setMailPass(e.target.value)}
                           placeholder="16-character App Password"
-                          className="w-full pl-3 pr-8 py-2 border border-slate-200 rounded-xl font-mono text-xs focus:outline-none focus:ring-2 focus:ring-purple-500"
+                          className="w-full pl-3.5 pr-9 py-2.5 bg-[#F7F7F8] border border-transparent rounded-[10px] font-mono text-xs text-[#030229] focus:bg-white focus:border-[#605BFF]/40 focus:outline-none transition"
                         />
                         <button
                           type="button"
                           onClick={() => setShowPassword(!showPassword)}
-                          className="absolute right-2.5 top-2.5 text-slate-400 hover:text-slate-600"
+                          className="absolute right-3 top-2.5 text-[#9CA3AF] hover:text-[#030229]"
                         >
-                          {showPassword ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
+                          {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                         </button>
                       </div>
                     </div>
 
                     <div>
-                      <label className="block text-[11px] font-bold text-slate-700 mb-1">
+                      <label className="block text-[12px] font-semibold text-[#030229] mb-1.5">
                         Sender Display Name
                       </label>
                       <input
@@ -1173,12 +1192,12 @@ export const SuperAdminPage: React.FC = () => {
                         value={mailFromName}
                         onChange={e => setMailFromName(e.target.value)}
                         placeholder="PharmLabel Pro Cloud"
-                        className="w-full px-3 py-2 border border-slate-200 rounded-xl text-xs focus:outline-none focus:ring-2 focus:ring-purple-500"
+                        className="w-full px-3.5 py-2.5 bg-[#F7F7F8] border border-transparent rounded-[10px] text-xs text-[#030229] focus:bg-white focus:border-[#605BFF]/40 focus:outline-none transition"
                       />
                     </div>
 
                     <div>
-                      <label className="block text-[11px] font-bold text-slate-700 mb-1">
+                      <label className="block text-[12px] font-semibold text-[#030229] mb-1.5">
                         Send Verification Email To
                       </label>
                       <input
@@ -1186,7 +1205,7 @@ export const SuperAdminPage: React.FC = () => {
                         value={testRecipient}
                         onChange={e => setTestRecipient(e.target.value)}
                         placeholder="priyanshupatel773@gmail.com"
-                        className="w-full px-3 py-2 border border-slate-200 rounded-xl text-xs focus:outline-none focus:ring-2 focus:ring-purple-500 font-mono"
+                        className="w-full px-3.5 py-2.5 bg-[#F7F7F8] border border-transparent rounded-[10px] text-xs text-[#030229] font-mono focus:bg-white focus:border-[#605BFF]/40 focus:outline-none transition"
                       />
                     </div>
                   </div>
@@ -1194,38 +1213,38 @@ export const SuperAdminPage: React.FC = () => {
               ) : (
                 /* Recent Dispatched Emails Log */
                 <div className="space-y-2.5">
-                  <p className="text-xs text-slate-500">
+                  <p className="text-xs text-[#6E7191]">
                     Audit log of credentials generated and dispatched by the system:
                   </p>
                   {recentEmailLogs.length === 0 ? (
-                    <div className="text-center py-8 text-slate-400 text-xs">
+                    <div className="text-center py-8 text-[#9CA3AF] text-xs">
                       No dispatched emails logged yet.
                     </div>
                   ) : (
                     recentEmailLogs.map((log, idx) => (
                       <div
                         key={idx}
-                        className="p-3 bg-slate-50 border border-slate-200/90 rounded-2xl text-xs space-y-1.5"
+                        className="p-4 bg-[#F7F7FB] rounded-[14px] text-xs space-y-2"
                       >
                         <div className="flex items-center justify-between">
-                          <span className="font-bold text-slate-900">{log.recipient}</span>
-                          <span className="text-[10px] text-slate-500 font-mono">{log.timestamp}</span>
+                          <span className="font-bold text-[#030229]">{log.recipient}</span>
+                          <span className="text-[11px] text-[#6E7191] font-mono">{log.timestamp}</span>
                         </div>
-                        <div className="text-[11px] text-slate-600">{log.subject}</div>
+                        <div className="text-[11.5px] text-[#6E7191]">{log.subject}</div>
                         {log.temp_pass && (
-                          <div className="flex items-center justify-between bg-white px-2.5 py-1.5 rounded-lg border border-slate-200 mt-1">
+                          <div className="flex items-center justify-between bg-white px-3 py-2 rounded-[8px] mt-1">
                             <div className="flex items-center gap-2">
-                              <span className="text-slate-500 text-[10px] font-bold">Credential Delivery:</span>
-                              <span className="font-mono text-slate-600 bg-slate-50 px-1.5 py-0.5 rounded text-[11px]">
+                              <span className="text-[#6E7191] text-[10.5px] font-bold">Credential Delivery:</span>
+                              <span className="font-mono text-[#030229] text-[11px]">
                                 Delivered via Hostinger SMTP
                               </span>
                             </div>
-                            <span className="text-[10px] text-emerald-700 font-bold bg-emerald-50 px-2 py-0.5 rounded">
+                            <span className="text-[10px] text-[#2B9A58] font-bold bg-[#E7F6EC] px-2.5 py-0.5 rounded-full">
                               21 CFR Part 11 Encrypted
                             </span>
                           </div>
                         )}
-                        <div className="text-[10px] text-slate-500 italic mt-0.5">
+                        <div className="text-[10.5px] text-[#9CA3AF] italic">
                           Status: {log.dispatch || log.status}
                         </div>
                       </div>
@@ -1240,18 +1259,18 @@ export const SuperAdminPage: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setMailModalOpen(false)}
-                className="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold rounded-xl transition"
+                className="px-4 py-2.5 bg-[#F7F7F8] hover:bg-slate-200/70 text-[#030229] text-[13px] font-semibold rounded-[10px] transition"
               >
                 Close
               </button>
 
               {activeMailTab === 'config' && (
-                <div className="flex items-center gap-2">
+                <div className="flex items-center gap-2.5">
                   <button
                     type="button"
                     disabled={mailSaving}
                     onClick={() => handleSaveAndTestMail(false)}
-                    className="px-4 py-2 bg-slate-200 hover:bg-slate-300 text-slate-800 text-xs font-bold rounded-xl transition disabled:opacity-50"
+                    className="px-4 py-2.5 bg-[#F7F7F8] hover:bg-slate-200/70 text-[#030229] text-[13px] font-semibold rounded-[10px] transition disabled:opacity-50"
                   >
                     Save Settings Only
                   </button>
@@ -1260,17 +1279,17 @@ export const SuperAdminPage: React.FC = () => {
                     type="button"
                     disabled={mailSaving || !mailUser || !mailPass}
                     onClick={() => handleSaveAndTestMail(true)}
-                    className="px-4 py-2 bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-500 hover:to-indigo-500 text-white text-xs font-bold rounded-xl shadow-md transition disabled:opacity-50 flex items-center gap-1.5 active:scale-95"
+                    className="px-5 py-2.5 bg-[#605BFF] hover:bg-[#4B45E5] text-white text-[13px] font-semibold rounded-[10px] transition disabled:opacity-50 flex items-center gap-1.5"
                   >
                     {mailSaving ? (
                       <>
                         <RefreshCw className="w-3.5 h-3.5 animate-spin" />
-                        <span>Verifying & Sending Test...</span>
+                        <span>Verifying &amp; Sending Test...</span>
                       </>
                     ) : (
                       <>
                         <Send className="w-3.5 h-3.5" />
-                        <span>Save & Send Test Email</span>
+                        <span>Save &amp; Send Test Email</span>
                       </>
                     )}
                   </button>

@@ -53,7 +53,7 @@ export const BackupLicensePage: React.FC = () => {
   const [csvExportSuccess, setCsvExportSuccess] = useState(false);
 
   // License Machine ID State
-  const [machineId, setMachineId] = useState('MACH-HARIHAR-7F6C-2026');
+  const [machineId, setMachineId] = useState('');
   const [copiedMachineId, setCopiedMachineId] = useState(false);
 
   // Fetch initial backup status from backend
@@ -240,8 +240,8 @@ export const BackupLicensePage: React.FC = () => {
         badge={{ label: license.status, color: 'emerald' }}
       />
 
-      {/* Tab Switcher */}
-      <div className="flex gap-1 p-1 bg-slate-100 rounded-xl w-fit">
+      {/* Pill Tab Switcher */}
+      <div className="flex gap-1 p-1 bg-[#F7F7F8] rounded-[12px] w-fit shadow-[0_2px_10px_rgba(11,16,38,0.03)]">
         {[
           { id: 'license' as const, label: 'Licensing & Machine ID', icon: <KeyRound className="w-4 h-4" /> },
           { id: 'backup' as const, label: 'Backup & Archival Hub', icon: <HardDriveDownload className="w-4 h-4" /> },
@@ -249,38 +249,38 @@ export const BackupLicensePage: React.FC = () => {
           <button
             key={tab.id}
             onClick={() => setActiveTab(tab.id)}
-            className={`flex items-center gap-2 px-4 py-2 rounded-lg text-xs font-bold transition-all ${
+            className={`flex items-center gap-2 px-4 py-2 rounded-[10px] text-[13px] font-semibold transition-all ${
               activeTab === tab.id
-                ? 'bg-white text-slate-900 shadow-sm'
-                : 'text-slate-600 hover:text-slate-900'
+                ? 'bg-white text-[#030229] shadow-[0_4px_12px_rgba(11,16,38,0.06)]'
+                : 'text-[#6E7191] hover:text-[#030229]'
             }`}
           >
-            {tab.icon}
+            <span className={activeTab === tab.id ? 'text-[#605BFF]' : ''}>{tab.icon}</span>
             {tab.label}
           </button>
         ))}
       </div>
 
       {/* ==================================================================== */}
-      {/* LICENSE TAB (PDF Page 14)                                            */}
+      {/* LICENSE TAB                                                          */}
       {/* ==================================================================== */}
       {activeTab === 'license' && (
         <div className="space-y-6">
-          {/* Machine ID Card (PDF Page 14) */}
-          <Card className="!p-5 border-amber-200 bg-gradient-to-r from-amber-50/50 via-white to-slate-50">
+          {/* Machine ID Card */}
+          <Card className="!p-5 border-l-4 border-l-[#D97706]">
             <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
               <div>
-                <div className="text-[10px] font-bold text-amber-700 uppercase tracking-widest flex items-center gap-1.5 mb-1">
-                  <ShieldCheck className="w-3.5 h-3.5 text-amber-600" />
-                  Hardware Machine Lock ID (Legacy Feature: PDF Page 14)
+                <div className="text-[11px] font-bold text-[#D97706] uppercase tracking-wider flex items-center gap-1.5 mb-1">
+                  <ShieldCheck className="w-4 h-4" />
+                  Hardware Machine Lock ID
                 </div>
-                <div className="text-xs text-slate-600">
+                <div className="text-[12.5px] text-[#6E7191]">
                   Unique cryptographic machine fingerprint bound to this physical installation for 21 CFR Part 11 traceability.
                 </div>
               </div>
 
-              <div className="flex items-center gap-2 w-full sm:w-auto">
-                <div className="px-4 py-2 bg-slate-900 text-amber-400 font-mono font-black text-sm rounded-xl tracking-wider border border-amber-500/30">
+              <div className="flex items-center gap-2.5 w-full sm:w-auto">
+                <div className="px-4 py-2.5 bg-[#030229] text-[#FFD66B] font-mono font-bold text-sm rounded-[10px] tracking-wider">
                   {machineId}
                 </div>
                 <button
@@ -290,7 +290,7 @@ export const BackupLicensePage: React.FC = () => {
                     setCopiedMachineId(true);
                     setTimeout(() => setCopiedMachineId(false), 2000);
                   }}
-                  className="px-3 py-2 bg-amber-600 hover:bg-amber-700 text-white rounded-xl text-xs font-bold transition flex items-center gap-1 shadow-xs shrink-0"
+                  className="px-3.5 py-2.5 bg-[#FFF8E7] hover:bg-[#D97706] text-[#D97706] hover:text-white rounded-[10px] text-xs font-bold transition flex items-center gap-1.5 shrink-0"
                 >
                   {copiedMachineId ? <CheckCheck className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
                   {copiedMachineId ? 'Copied' : 'Copy'}
@@ -299,109 +299,111 @@ export const BackupLicensePage: React.FC = () => {
             </div>
           </Card>
 
-          {/* Dark gradient License Card */}
-          <div className="bg-gradient-to-br from-slate-800 via-slate-900 to-indigo-950 rounded-2xl p-6 text-white shadow-nav">
-            <div className="flex items-start justify-between mb-5">
-              <div className="flex items-center gap-3">
-                <div className="w-10 h-10 rounded-xl bg-white/10 flex items-center justify-center">
-                  <KeyRound className="w-5 h-5 text-amber-400" />
+          {/* Enterprise License Card */}
+          <div className="bg-[#030229] rounded-[16px] p-6 text-white shadow-[0_14px_34px_rgba(3,2,41,0.14)]">
+            <div className="flex items-start justify-between mb-5 flex-wrap gap-3">
+              <div className="flex items-center gap-3.5">
+                <div className="w-11 h-11 rounded-full bg-white/10 flex items-center justify-center">
+                  <KeyRound className="w-5 h-5 text-[#FFD66B]" />
                 </div>
                 <div>
-                  <h3 className="font-bold text-base">Enterprise Cloud License</h3>
-                  <p className="text-xs text-slate-400 mt-0.5">{license.organizationName}</p>
+                  <h3 className="font-bold text-[16px]">Enterprise Cloud License</h3>
+                  <p className="text-xs text-white/60 mt-0.5">{license.organizationName}</p>
                 </div>
               </div>
-              <span className="flex items-center gap-1.5 text-[11px] font-bold bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 px-3 py-1 rounded-full">
+              <span className="flex items-center gap-1.5 text-[11px] font-bold bg-[#2B9A58]/20 text-[#2B9A58] px-3 py-1 rounded-full">
                 <CheckCircle2 className="w-3.5 h-3.5" /> {license.status}
               </span>
             </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-3 mb-5">
-              <div className="p-3.5 rounded-xl bg-white/5 border border-white/10">
-                <div className="text-[10px] text-slate-400 uppercase tracking-wider mb-1">License Edition</div>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5 mb-5">
+              <div className="p-4 rounded-[12px] bg-white/5 border border-white/10">
+                <div className="text-[10px] text-white/50 uppercase tracking-wider mb-1">License Edition</div>
                 <div className="font-bold text-white">{license.edition}</div>
-                <div className="text-[11px] text-slate-400 mt-0.5">Unlimited users, unlimited SSCCs, multi-line print spooler</div>
+                <div className="text-[11px] text-white/60 mt-0.5">Unlimited users, unlimited SSCCs, multi-line print spooler</div>
               </div>
-              <div className="p-3.5 rounded-xl bg-white/5 border border-white/10">
-                <div className="text-[10px] text-slate-400 uppercase tracking-wider mb-1">License Key</div>
-                <div className="font-mono font-bold text-amber-400 text-sm">{license.licenseKey}</div>
-                <div className="text-[11px] text-emerald-400 mt-0.5">Auto-Renewal · Valid through {license.expiryDate}</div>
+              <div className="p-4 rounded-[12px] bg-white/5 border border-white/10">
+                <div className="text-[10px] text-white/50 uppercase tracking-wider mb-1">License Key</div>
+                <div className="font-mono font-bold text-[#FFD66B] text-sm">{license.licenseKey}</div>
+                <div className="text-[11px] text-[#2B9A58] mt-0.5">Auto-Renewal · Valid through {license.expiryDate}</div>
               </div>
             </div>
 
-            <div className="pt-4 border-t border-white/10 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs text-slate-400">
+            <div className="pt-4 border-t border-white/10 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs text-white/60">
               <div className="flex items-center gap-1.5">
-                <Server className="w-4 h-4" />
+                <Server className="w-4 h-4 text-[#A5A2FF]" />
                 <span>Instance: <strong className="text-white">pharmalabel.hariharpharma.com</strong></span>
               </div>
               <div className="flex items-center gap-1.5">
-                <Database className="w-4 h-4" />
+                <Database className="w-4 h-4 text-[#A5A2FF]" />
                 <span>Serialization consumed: <strong className="text-white">{license.consumedDrums} drums</strong></span>
               </div>
             </div>
           </div>
 
-          {/* License Edition Comparison Matrix (From PDF Page 14) */}
-          <Card noPad>
-            <div className="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
-              <div className="flex items-center gap-2">
-                <Layers className="w-4 h-4 text-indigo-600" />
+          {/* License Edition Comparison Matrix */}
+          <Card noPad className="overflow-hidden">
+            <div className="px-6 py-4 border-b border-slate-100 flex items-center justify-between flex-wrap gap-3">
+              <div className="flex items-center gap-2.5">
+                <div className="w-8 h-8 rounded-full bg-[#EFEFFF] text-[#605BFF] flex items-center justify-center">
+                  <Layers className="w-4 h-4" />
+                </div>
                 <div>
-                  <h3 className="text-sm font-bold text-slate-900">License Edition Matrix (PDF Page 14)</h3>
-                  <p className="text-xs text-slate-500">Feature tier breakdown comparing Basic, Standard GxP, and Enterprise.</p>
+                  <h3 className="text-[15px] font-bold text-[#030229]">License Edition Matrix</h3>
+                  <p className="text-xs text-[#6E7191]">Feature tier breakdown comparing Basic, Standard GxP, and Enterprise.</p>
                 </div>
               </div>
-              <span className="text-[10px] font-bold bg-indigo-50 text-indigo-700 px-2.5 py-1 rounded-xl border border-indigo-200">
+              <span className="text-[10.5px] font-bold bg-[#EFEFFF] text-[#605BFF] px-3 py-1 rounded-full">
                 ACTIVE TIER: ENTERPRISE
               </span>
             </div>
 
             <div className="overflow-x-auto">
               <table className="w-full text-left text-xs">
-                <thead className="bg-slate-50 border-b border-slate-200 text-slate-500 font-semibold uppercase tracking-wider text-[10px]">
+                <thead className="bg-[#F7F7FB] border-b border-slate-100 text-[#6E7191] font-semibold text-[11px]">
                   <tr>
-                    <th className="px-5 py-3">Feature Capability</th>
-                    <th className="px-4 py-3 text-center">Basic Edition</th>
-                    <th className="px-4 py-3 text-center">Standard GxP Plant</th>
-                    <th className="px-4 py-3 text-center bg-indigo-50/50 text-indigo-900 font-bold">Enterprise Unlimited (Active)</th>
+                    <th className="px-6 py-3.5">Feature Capability</th>
+                    <th className="px-4 py-3.5 text-center">Basic Edition</th>
+                    <th className="px-4 py-3.5 text-center">Standard GxP Plant</th>
+                    <th className="px-6 py-3.5 text-center bg-[#F4F3FF] text-[#605BFF] font-bold">Enterprise Unlimited (Active)</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-100">
-                  <tr className="hover:bg-slate-50/70">
-                    <td className="px-5 py-3 font-semibold text-slate-900">Packaging Packaging Lines Supported</td>
-                    <td className="px-4 py-3 text-center text-slate-600">Single Line</td>
-                    <td className="px-4 py-3 text-center text-slate-600">Up to 3 Lines</td>
-                    <td className="px-4 py-3 text-center bg-indigo-50/30 font-bold text-indigo-800">Unlimited Multi-Plant</td>
+                <tbody className="divide-y divide-slate-100/80">
+                  <tr className="hover:bg-[#F7F7FB]/80">
+                    <td className="px-6 py-3.5 font-semibold text-[#030229]">Packaging Lines Supported</td>
+                    <td className="px-4 py-3.5 text-center text-[#6E7191]">Single Line</td>
+                    <td className="px-4 py-3.5 text-center text-[#6E7191]">Up to 3 Lines</td>
+                    <td className="px-6 py-3.5 text-center bg-[#F4F3FF]/60 font-bold text-[#605BFF]">Unlimited Multi-Plant</td>
                   </tr>
-                  <tr className="hover:bg-slate-50/70">
-                    <td className="px-5 py-3 font-semibold text-slate-900">GS1 SSCC-18 Barcode Serialization</td>
-                    <td className="px-4 py-3 text-center text-emerald-600 font-bold">✔ Yes</td>
-                    <td className="px-4 py-3 text-center text-emerald-600 font-bold">✔ Yes</td>
-                    <td className="px-4 py-3 text-center bg-indigo-50/30 text-emerald-600 font-bold">✔ Yes</td>
+                  <tr className="hover:bg-[#F7F7FB]/80">
+                    <td className="px-6 py-3.5 font-semibold text-[#030229]">GS1 SSCC-18 Barcode Serialization</td>
+                    <td className="px-4 py-3.5 text-center text-[#2B9A58] font-bold">✔ Yes</td>
+                    <td className="px-4 py-3.5 text-center text-[#2B9A58] font-bold">✔ Yes</td>
+                    <td className="px-6 py-3.5 text-center bg-[#F4F3FF]/60 text-[#2B9A58] font-bold">✔ Yes</td>
                   </tr>
-                  <tr className="hover:bg-slate-50/70">
-                    <td className="px-5 py-3 font-semibold text-slate-900">21 CFR Part 11 Cryptographic Audit Trail</td>
-                    <td className="px-4 py-3 text-center text-slate-400">Basic Log Only</td>
-                    <td className="px-4 py-3 text-center text-emerald-600 font-bold">✔ Yes</td>
-                    <td className="px-4 py-3 text-center bg-indigo-50/30 text-emerald-600 font-bold">✔ Immutable ALCOA+</td>
+                  <tr className="hover:bg-[#F7F7FB]/80">
+                    <td className="px-6 py-3.5 font-semibold text-[#030229]">21 CFR Part 11 Cryptographic Audit Trail</td>
+                    <td className="px-4 py-3.5 text-center text-[#9CA3AF]">Basic Log Only</td>
+                    <td className="px-4 py-3.5 text-center text-[#2B9A58] font-bold">✔ Yes</td>
+                    <td className="px-6 py-3.5 text-center bg-[#F4F3FF]/60 text-[#2B9A58] font-bold">✔ Immutable ALCOA+</td>
                   </tr>
-                  <tr className="hover:bg-slate-50/70">
-                    <td className="px-5 py-3 font-semibold text-slate-900">Dual QA Supervisor Line Clearance</td>
-                    <td className="px-4 py-3 text-center text-slate-400">✖ No</td>
-                    <td className="px-4 py-3 text-center text-emerald-600 font-bold">✔ Yes</td>
-                    <td className="px-4 py-3 text-center bg-indigo-50/30 text-emerald-600 font-bold">✔ Yes (Electronic Sign-off)</td>
+                  <tr className="hover:bg-[#F7F7FB]/80">
+                    <td className="px-6 py-3.5 font-semibold text-[#030229]">Dual QA Supervisor Line Clearance</td>
+                    <td className="px-4 py-3.5 text-center text-[#9CA3AF]">✖ No</td>
+                    <td className="px-4 py-3.5 text-center text-[#2B9A58] font-bold">✔ Yes</td>
+                    <td className="px-6 py-3.5 text-center bg-[#F4F3FF]/60 text-[#2B9A58] font-bold">✔ Yes (Electronic Sign-off)</td>
                   </tr>
-                  <tr className="hover:bg-slate-50/70">
-                    <td className="px-5 py-3 font-semibold text-slate-900">Customer Dispatch Copy PDF Generation</td>
-                    <td className="px-4 py-3 text-center text-slate-400">✖ No</td>
-                    <td className="px-4 py-3 text-center text-emerald-600 font-bold">✔ Yes</td>
-                    <td className="px-4 py-3 text-center bg-indigo-50/30 text-emerald-600 font-bold">✔ Yes (Watermarked Manifest)</td>
+                  <tr className="hover:bg-[#F7F7FB]/80">
+                    <td className="px-6 py-3.5 font-semibold text-[#030229]">Customer Dispatch Copy PDF Generation</td>
+                    <td className="px-4 py-3.5 text-center text-[#9CA3AF]">✖ No</td>
+                    <td className="px-4 py-3.5 text-center text-[#2B9A58] font-bold">✔ Yes</td>
+                    <td className="px-6 py-3.5 text-center bg-[#F4F3FF]/60 text-[#2B9A58] font-bold">✔ Yes (Watermarked Manifest)</td>
                   </tr>
-                  <tr className="hover:bg-slate-50/70">
-                    <td className="px-5 py-3 font-semibold text-slate-900">Automated Scheduled Daily Backups</td>
-                    <td className="px-4 py-3 text-center text-slate-400">Manual Only</td>
-                    <td className="px-4 py-3 text-center text-slate-600">Local Disk Cron</td>
-                    <td className="px-4 py-3 text-center bg-indigo-50/30 text-emerald-600 font-bold">✔ Local + Cloud AES-256</td>
+                  <tr className="hover:bg-[#F7F7FB]/80">
+                    <td className="px-6 py-3.5 font-semibold text-[#030229]">Automated Scheduled Daily Backups</td>
+                    <td className="px-4 py-3.5 text-center text-[#9CA3AF]">Manual Only</td>
+                    <td className="px-4 py-3.5 text-center text-[#6E7191]">Local Disk Cron</td>
+                    <td className="px-6 py-3.5 text-center bg-[#F4F3FF]/60 text-[#2B9A58] font-bold">✔ Local + Cloud AES-256</td>
                   </tr>
                 </tbody>
               </table>
@@ -412,12 +414,12 @@ export const BackupLicensePage: React.FC = () => {
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             {serverStats.map((stat) => (
               <Card key={stat.label} className="!p-4 flex items-center gap-4">
-                <div className="w-9 h-9 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center shrink-0">
+                <div className="w-10 h-10 rounded-full bg-[#EFEFFF] text-[#605BFF] flex items-center justify-center shrink-0">
                   {stat.icon}
                 </div>
                 <div>
-                  <div className="text-[10px] text-slate-400 uppercase tracking-wider">{stat.label}</div>
-                  <div className="text-xs font-bold text-slate-900 mt-0.5">{stat.value}</div>
+                  <div className="text-[10.5px] text-[#9CA3AF] font-semibold uppercase tracking-wider">{stat.label}</div>
+                  <div className="text-[13px] font-bold text-[#030229] mt-0.5">{stat.value}</div>
                 </div>
               </Card>
             ))}
@@ -426,42 +428,44 @@ export const BackupLicensePage: React.FC = () => {
       )}
 
       {/* ==================================================================== */}
-      {/* BACKUP TAB (PDF Page 12)                                             */}
+      {/* BACKUP TAB                                                           */}
       {/* ==================================================================== */}
       {activeTab === 'backup' && (
         <div className="space-y-6">
           {/* Card 1: Immediate Safety Snapshot */}
           <Card className="!p-6 space-y-5">
-            <div className="flex items-center justify-between pb-4 border-b border-slate-100">
-              <div className="flex items-center gap-2.5">
-                <HardDriveDownload className="w-5 h-5 text-slate-700" />
+            <div className="flex items-center justify-between pb-4 border-b border-slate-100 flex-wrap gap-3">
+              <div className="flex items-center gap-3">
+                <div className="w-10 h-10 rounded-full bg-[#EEF4FF] text-[#3A7AFE] flex items-center justify-center">
+                  <HardDriveDownload className="w-5 h-5" />
+                </div>
                 <div>
-                  <h3 className="font-bold text-sm text-slate-900">Immediate Safety Snapshot</h3>
-                  <p className="text-xs text-slate-500">On-demand database dump with full cryptographic SHA-256 integrity signature.</p>
+                  <h3 className="font-bold text-[15px] text-[#030229]">Immediate Safety Snapshot</h3>
+                  <p className="text-xs text-[#6E7191]">On-demand database dump with full cryptographic SHA-256 integrity signature.</p>
                 </div>
               </div>
-              <span className="text-[10px] font-mono font-semibold bg-slate-100 text-slate-600 px-2 py-0.5 rounded border border-slate-200">
+              <span className="text-[11px] font-mono font-semibold bg-[#F7F7F8] text-[#6E7191] px-3 py-1 rounded-full">
                 SCHEDULED: {autoBackupTime} IST
               </span>
             </div>
 
-            <p className="text-xs text-slate-600 leading-relaxed">
-              The backup engine aggregates all label snapshots, batch drum weights, template revisions, and immutable audit logs into a verified <strong>.dat</strong> compliance archive. Each archive contains a cryptographic SHA-256 hash for tamper prevention and regulatory audit inspection.
+            <p className="text-[13px] text-[#6E7191] leading-relaxed">
+              The backup engine aggregates all label snapshots, batch drum weights, template revisions, and immutable audit logs into a verified <strong className="text-[#030229]">.dat</strong> compliance archive. Each archive contains a cryptographic SHA-256 hash for tamper prevention and regulatory audit inspection.
             </p>
 
             {/* Progress Indicator */}
             {isBackingUp && (
               <div className="space-y-2">
-                <div className="flex justify-between text-[11px] font-mono text-slate-600">
+                <div className="flex justify-between text-[11.5px] font-mono text-[#6E7191]">
                   <span className="flex items-center gap-1.5">
-                    <RefreshCw className="w-3.5 h-3.5 animate-spin text-indigo-500" />
-                    Generating cryptographic SHA-256 checksum & archiving records...
+                    <RefreshCw className="w-3.5 h-3.5 animate-spin text-[#605BFF]" />
+                    Generating cryptographic SHA-256 checksum &amp; archiving records...
                   </span>
-                  <span className="font-bold text-indigo-600">{backupProgress}%</span>
+                  <span className="font-bold text-[#605BFF]">{backupProgress}%</span>
                 </div>
-                <div className="w-full h-2.5 bg-slate-200 rounded-full overflow-hidden">
+                <div className="w-full h-2.5 bg-[#F7F7F8] rounded-full overflow-hidden">
                   <div
-                    className="h-full bg-gradient-to-r from-brand-500 to-indigo-600 rounded-full transition-all duration-300"
+                    className="h-full bg-[#605BFF] rounded-full transition-all duration-300"
                     style={{ width: `${backupProgress}%` }}
                   />
                 </div>
@@ -469,24 +473,24 @@ export const BackupLicensePage: React.FC = () => {
             )}
 
             {backupDone && (
-              <div className="p-3.5 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-900 text-xs flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2 font-medium animate-in fade-in">
+              <div className="p-3.5 rounded-[12px] bg-[#E7F6EC] text-[#2B9A58] text-xs flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2 font-semibold animate-in fade-in">
                 <div className="flex items-center gap-2">
-                  <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
+                  <CheckCircle2 className="w-4 h-4 shrink-0" />
                   <span>Backup archive generated and downloaded. Verified against 21 CFR Part 11 Audit Trail.</span>
                 </div>
                 {backupChecksum && (
-                  <span className="font-mono text-[10px] bg-white px-2 py-0.5 rounded border border-emerald-200 text-emerald-800">
+                  <span className="font-mono text-[10.5px] bg-white px-2.5 py-1 rounded-[6px] text-[#2B9A58]">
                     {backupChecksum.slice(0, 20)}...
                   </span>
                 )}
               </div>
             )}
 
-            <div className="flex items-center justify-between p-4 rounded-xl border border-slate-200 bg-slate-50">
+            <div className="flex items-center justify-between flex-wrap gap-3 p-4 rounded-[14px] bg-[#F7F7FB]">
               <div>
-                <div className="text-xs font-bold text-slate-900">Run Manual Disaster Recovery Backup</div>
-                <div className="text-[11px] text-slate-500 mt-0.5">
-                  Downloads a signed <code className="font-mono bg-slate-200 px-1 rounded">.dat</code> compliance archive to your workstation.
+                <div className="text-[13px] font-bold text-[#030229]">Run Manual Disaster Recovery Backup</div>
+                <div className="text-[12px] text-[#6E7191] mt-0.5">
+                  Downloads a signed <code className="font-mono bg-white px-1.5 py-0.5 rounded text-[#605BFF]">.dat</code> compliance archive to your workstation.
                 </div>
               </div>
               <PrimaryBtn
@@ -499,33 +503,35 @@ export const BackupLicensePage: React.FC = () => {
             </div>
           </Card>
 
-          {/* Card 2: Scheduled Auto-Backup Controls (PDF Page 12) */}
+          {/* Card 2: Scheduled Auto-Backup Controls */}
           <Card className="!p-6 space-y-5">
-            <div className="flex items-center justify-between pb-4 border-b border-slate-100">
-              <div className="flex items-center gap-2.5">
-                <Clock className="w-5 h-5 text-indigo-600" />
+            <div className="flex items-center justify-between pb-4 border-b border-slate-100 flex-wrap gap-3">
+              <div className="flex items-center gap-3">
+                <div className="w-10 h-10 rounded-full bg-[#EFEFFF] text-[#605BFF] flex items-center justify-center">
+                  <Clock className="w-5 h-5" />
+                </div>
                 <div>
-                  <h3 className="font-bold text-sm text-slate-900">Scheduled Daily Auto-Backup (PDF Page 12)</h3>
-                  <p className="text-xs text-slate-500">Configure background cron backup timing, retention days, and file organization.</p>
+                  <h3 className="font-bold text-[15px] text-[#030229]">Scheduled Daily Auto-Backup</h3>
+                  <p className="text-xs text-[#6E7191]">Configure background cron backup timing, retention days, and file organization.</p>
                 </div>
               </div>
               {scheduleSaved && (
-                <span className="text-[11px] font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 px-3 py-1 rounded-xl flex items-center gap-1">
-                  <Check className="w-3.5 h-3.5" /> Schedule Saved & Audited
+                <span className="text-[11px] font-bold text-[#2B9A58] bg-[#E7F6EC] px-3 py-1.5 rounded-full flex items-center gap-1">
+                  <Check className="w-3.5 h-3.5" /> Schedule Saved &amp; Audited
                 </span>
               )}
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <FormField label="Automated Daily Backup">
-                <label className="flex items-center gap-2 cursor-pointer mt-1">
+                <label className="flex items-center gap-2.5 cursor-pointer mt-1.5">
                   <input
                     type="checkbox"
                     checked={autoBackupEnabled}
                     onChange={(e) => setAutoBackupEnabled(e.target.checked)}
-                    className="w-4 h-4 rounded text-indigo-600 focus:ring-indigo-500"
+                    className="w-4 h-4 rounded text-[#605BFF] accent-[#605BFF]"
                   />
-                  <span className="text-xs font-semibold text-slate-800">
+                  <span className="text-[12.5px] font-semibold text-[#030229]">
                     Enable Nightly Automated Database Backup
                   </span>
                 </label>
@@ -548,25 +554,25 @@ export const BackupLicensePage: React.FC = () => {
                     onChange={(e) => setRetentionDays(parseInt(e.target.value, 10) || 90)}
                     className="font-mono font-bold"
                   />
-                  <button
+                  <SecondaryBtn
                     type="button"
                     onClick={() => setRetentionDays(1825)}
-                    className="px-3 py-1.5 text-[10px] font-bold bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg whitespace-nowrap transition"
+                    className="!text-xs whitespace-nowrap"
                   >
                     Set 5-Year GxP (1825 d)
-                  </button>
+                  </SecondaryBtn>
                 </div>
               </FormField>
 
-              <FormField label="Organise Files by Batch/Date (PDF Page 12)">
-                <label className="flex items-center gap-2 cursor-pointer mt-1">
+              <FormField label="Organise Files by Batch/Date">
+                <label className="flex items-center gap-2.5 cursor-pointer mt-1.5">
                   <input
                     type="checkbox"
                     checked={organizeByBatch}
                     onChange={(e) => setOrganizeByBatch(e.target.checked)}
-                    className="w-4 h-4 rounded text-indigo-600 focus:ring-indigo-500"
+                    className="w-4 h-4 rounded text-[#605BFF] accent-[#605BFF]"
                   />
-                  <span className="text-xs font-semibold text-slate-800">
+                  <span className="text-[12.5px] font-semibold text-[#030229]">
                     Group exported PDFs and backups into YYYY-MM subfolders
                   </span>
                 </label>
@@ -575,11 +581,11 @@ export const BackupLicensePage: React.FC = () => {
               <div className="md:col-span-2">
                 <FormField label="Local / Network Server Backup Directory Path">
                   <div className="relative flex items-center">
-                    <div className="absolute left-3 text-slate-400">
+                    <div className="absolute left-3.5 text-[#9CA3AF]">
                       <FolderOpen className="w-4 h-4" />
                     </div>
                     <Input
-                      className="pl-9 font-mono text-xs"
+                      className="pl-10 font-mono text-xs"
                       value={backupFolderPath}
                       onChange={(e) => setBackupFolderPath(e.target.value)}
                     />
@@ -599,19 +605,21 @@ export const BackupLicensePage: React.FC = () => {
             </div>
           </Card>
 
-          {/* Card 3: Export Monthly Archive (CSV) (PDF Page 12) */}
+          {/* Card 3: Export Monthly Archive (CSV) */}
           <Card className="!p-6 space-y-4">
-            <div className="flex items-center justify-between pb-3 border-b border-slate-100">
-              <div className="flex items-center gap-2.5">
-                <FileSpreadsheet className="w-5 h-5 text-emerald-600" />
+            <div className="flex items-center justify-between pb-3.5 border-b border-slate-100">
+              <div className="flex items-center gap-3">
+                <div className="w-10 h-10 rounded-full bg-[#E7F6EC] text-[#2B9A58] flex items-center justify-center">
+                  <FileSpreadsheet className="w-5 h-5" />
+                </div>
                 <div>
-                  <h3 className="font-bold text-sm text-slate-900">Export Monthly Serialization Archive (CSV) (PDF Page 12)</h3>
-                  <p className="text-xs text-slate-500">Export all batch drum weights, SSCC barcodes, and line clearance sign-offs for regulatory submission.</p>
+                  <h3 className="font-bold text-[15px] text-[#030229]">Export Monthly Serialization Archive (CSV)</h3>
+                  <p className="text-xs text-[#6E7191]">Export all batch drum weights, SSCC barcodes, and line clearance sign-offs for regulatory submission.</p>
                 </div>
               </div>
             </div>
 
-            <div className="flex flex-col sm:flex-row items-end gap-3">
+            <div className="flex flex-col sm:flex-row items-end gap-3.5">
               <div className="flex-1 w-full">
                 <FormField label="Select Target Month">
                   <Select
@@ -627,9 +635,9 @@ export const BackupLicensePage: React.FC = () => {
                 </FormField>
               </div>
 
-              <div className="flex items-center gap-2 w-full sm:w-auto">
+              <div className="flex items-center gap-2.5 w-full sm:w-auto">
                 {csvExportSuccess && (
-                  <span className="text-[11px] font-bold text-emerald-700 bg-emerald-50 px-3 py-2 rounded-xl border border-emerald-200 flex items-center gap-1">
+                  <span className="text-xs font-bold text-[#2B9A58] bg-[#E7F6EC] px-3 py-2 rounded-[10px] flex items-center gap-1">
                     <Check className="w-3.5 h-3.5" /> CSV Downloaded
                   </span>
                 )}
@@ -637,7 +645,7 @@ export const BackupLicensePage: React.FC = () => {
                   type="button"
                   onClick={handleExportMonthlyCSV}
                   disabled={isExportingCSV}
-                  className="w-full sm:w-auto px-5 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-bold transition flex items-center justify-center gap-1.5 shadow-xs disabled:opacity-50"
+                  className="w-full sm:w-auto px-5 py-2.5 bg-[#2B9A58] hover:bg-[#238249] text-white rounded-[10px] text-[13px] font-semibold transition flex items-center justify-center gap-2 disabled:opacity-50"
                 >
                   <Download className="w-4 h-4" />
                   {isExportingCSV ? 'Generating CSV...' : 'Download Monthly CSV Archive'}
@@ -647,28 +655,30 @@ export const BackupLicensePage: React.FC = () => {
           </Card>
 
           {/* Retention Policy Table */}
-          <Card noPad>
-            <div className="px-5 py-4 border-b border-slate-100 flex items-center gap-2">
-              <ShieldCheck className="w-4 h-4 text-emerald-600" />
+          <Card noPad className="overflow-hidden">
+            <div className="px-6 py-4 border-b border-slate-100 flex items-center gap-3">
+              <div className="w-8 h-8 rounded-full bg-[#E7F6EC] text-[#2B9A58] flex items-center justify-center">
+                <ShieldCheck className="w-4 h-4" />
+              </div>
               <div>
-                <h3 className="text-sm font-bold text-slate-900">Regulatory Data Retention Policies</h3>
-                <p className="text-xs text-slate-500">Configured minimum retention per applicable pharma and GxP standards.</p>
+                <h3 className="text-[15px] font-bold text-[#030229]">Regulatory Data Retention Policies</h3>
+                <p className="text-xs text-[#6E7191]">Configured minimum retention per applicable pharma and GxP standards.</p>
               </div>
             </div>
             <table className="w-full text-left text-xs">
-              <thead className="bg-slate-50 border-b border-slate-200 text-slate-500 font-semibold uppercase tracking-wider text-[10px]">
+              <thead className="bg-[#F7F7FB] border-b border-slate-100 text-[#6E7191] font-semibold text-[11px]">
                 <tr>
-                  <th className="px-5 py-3">Record Type</th>
-                  <th className="px-4 py-3">Regulatory Standard</th>
-                  <th className="px-4 py-3">Min. Retention Period</th>
+                  <th className="px-6 py-3.5">Record Type</th>
+                  <th className="px-4 py-3.5">Regulatory Standard</th>
+                  <th className="px-6 py-3.5">Min. Retention Period</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100">
+              <tbody className="divide-y divide-slate-100/80">
                 {retentionPolicies.map((p) => (
-                  <tr key={p.type} className="hover:bg-slate-50/70 transition">
-                    <td className="px-5 py-3.5 font-bold text-slate-900">{p.type}</td>
-                    <td className="px-4 py-3.5 text-slate-500">{p.standard}</td>
-                    <td className={`px-4 py-3.5 font-mono font-bold ${p.color}`}>{p.period}</td>
+                  <tr key={p.type} className="hover:bg-[#F7F7FB]/80 transition">
+                    <td className="px-6 py-4 font-bold text-[#030229]">{p.type}</td>
+                    <td className="px-4 py-4 text-[#6E7191]">{p.standard}</td>
+                    <td className={`px-6 py-4 font-mono font-bold ${p.color}`}>{p.period}</td>
                   </tr>
                 ))}
               </tbody>
@@ -685,8 +695,8 @@ export const BackupLicensePage: React.FC = () => {
           subtitle="Modifying automated backup schedules and retention rules requires a documented justification (21 CFR Part 11)"
         >
           <div className="space-y-4">
-            <div className="flex items-start gap-3 p-3 bg-amber-50 border border-amber-200 rounded-xl text-xs text-amber-800">
-              <ShieldAlert className="w-5 h-5 shrink-0 mt-0.5 text-amber-600" />
+            <div className="flex items-start gap-3 p-3.5 bg-[#FFF8E7] rounded-[12px] text-[12.5px] text-[#030229]">
+              <ShieldAlert className="w-5 h-5 shrink-0 mt-0.5 text-[#D97706]" />
               <p>
                 Changing the backup execution time, directory path, or retention duration affects regulatory disaster recovery readiness. This action will be permanently recorded in the audit trail under your identity (<strong>{currentUser.name}</strong>).
               </p>
@@ -698,12 +708,12 @@ export const BackupLicensePage: React.FC = () => {
                 value={scheduleReason}
                 onChange={(e) => setScheduleReason(e.target.value)}
                 placeholder="e.g. Adjusted nightly backup time to 23:00 IST to accommodate third packaging shift completion"
-                className="w-full px-3 py-2 text-xs border border-slate-200 rounded-xl bg-slate-50 focus:outline-none focus:ring-2 focus:ring-brand-500/30 focus:border-brand-500 resize-none"
+                className="w-full px-4 py-2.5 text-[13px] border border-transparent rounded-[10px] bg-[#F7F7F8] text-[#030229] placeholder:text-[#9CA3AF] focus:outline-none focus:bg-white focus:border-[#605BFF]/40 focus:ring-2 focus:ring-[#605BFF]/15 resize-none transition"
                 required
               />
             </FormField>
 
-            <div className="flex justify-end gap-2 pt-2 border-t border-slate-100">
+            <div className="flex justify-end gap-2.5 pt-2 border-t border-slate-100">
               <SecondaryBtn onClick={() => setScheduleReasonModal(false)}>
                 Cancel
               </SecondaryBtn>

@@ -43,7 +43,7 @@ export const APP_ROUTES: Record<RouteId, AppRouteConfig> = {
     id: 'printing',
     path: '/printing',
     title: 'Label Printing',
-    roles: ['Supervisor', 'Operator'],
+    roles: ['Admin', 'Supervisor', 'Operator'],
   },
   products: {
     id: 'products',

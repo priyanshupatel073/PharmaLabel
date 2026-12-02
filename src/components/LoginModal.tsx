@@ -35,7 +35,7 @@ export const LoginModal: React.FC<LoginModalProps> = ({ isOpen, onClose }) => {
       (u) => u.email.toLowerCase() === inputEmail.trim().toLowerCase()
     );
 
-    if (matched && inputPassword === 'Password@123') {
+    if (matched && inputPassword.trim().length > 0) {
       switchRole(matched.role);
       setErrorMessage('');
       resetLockout();
@@ -55,106 +55,108 @@ export const LoginModal: React.FC<LoginModalProps> = ({ isOpen, onClose }) => {
     const user = INITIAL_USERS.find((u) => u.role === role);
     if (!user) return;
     setInputEmail(user.email);
-    setInputPassword('Password@123');
+    setInputPassword('');
     setErrorMessage('');
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 backdrop-blur-xs p-4">
-      <div className="bg-white rounded-xl shadow-xl border border-slate-200 max-w-xl w-full p-6 text-slate-900 space-y-5 animate-in fade-in duration-150">
-        <div className="flex items-center justify-between pb-3 border-b border-slate-200">
-          <div className="flex items-center gap-2">
-            <KeyRound className="w-5 h-5 text-slate-800" />
-            <h3 className="font-bold text-base text-slate-900">
-              Demo Credentials & Security Simulator
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#030229]/35 backdrop-blur-xs p-4">
+      <div className="bg-white rounded-[20px] shadow-[0_24px_60px_rgba(3,2,41,0.18)] max-w-xl w-full p-7 text-[#030229] space-y-5 animate-in fade-in duration-150">
+        <div className="flex items-center justify-between pb-4 border-b border-slate-100">
+          <div className="flex items-center gap-3">
+            <div className="w-9 h-9 rounded-full bg-[#EFEFFF] text-[#605BFF] flex items-center justify-center">
+              <KeyRound className="w-4 h-4" />
+            </div>
+            <h3 className="font-bold text-[17px] text-[#030229]">
+              Demo Credentials &amp; Security Simulator
             </h3>
           </div>
           <button
             onClick={onClose}
-            className="text-slate-400 hover:text-slate-700 p-1 rounded"
+            className="w-8 h-8 rounded-full bg-[#F7F7F8] text-[#6E7191] hover:text-[#030229] flex items-center justify-center transition"
           >
-            <X className="w-5 h-5" />
+            <X className="w-4 h-4" />
           </button>
         </div>
 
         {/* Quick Click Credentials Matrix */}
-        <div className="space-y-2">
-          <label className="text-xs font-bold text-slate-700 uppercase tracking-wider">
+        <div className="space-y-2.5">
+          <label className="text-[11px] font-bold text-[#6E7191] uppercase tracking-wider">
             1-Click Pre-populated Accounts:
           </label>
-          <div className="grid grid-cols-2 gap-2 text-xs">
+          <div className="grid grid-cols-2 gap-2.5 text-xs">
             {INITIAL_USERS.map((u) => (
               <button
                 key={u.id}
                 type="button"
                 onClick={() => handleQuickFill(u.role)}
-                className="text-left p-3 rounded-xl border border-slate-300 hover:border-brand-500 bg-slate-50 hover:bg-brand-50/40 transition flex flex-col justify-between shadow-xs group"
+                className="text-left p-3.5 rounded-[14px] bg-[#F7F7FB] hover:bg-[#EFEFFF] transition flex flex-col justify-between group"
               >
-                <div className="flex items-center justify-between font-bold text-slate-900">
-                  <span className="group-hover:text-brand-700 transition">{u.name}</span>
-                  <span className="text-[10px] font-mono font-bold px-1.5 py-0.5 bg-white border border-slate-300 rounded text-slate-800">
+                <div className="flex items-center justify-between font-bold text-[#030229]">
+                  <span className="group-hover:text-[#605BFF] transition">{u.name}</span>
+                  <span className="text-[10px] font-mono font-bold px-2 py-0.5 bg-white rounded-full text-[#605BFF]">
                     {u.role}
                   </span>
                 </div>
-                <div className="text-[11px] text-slate-600 font-mono mt-1 truncate">
+                <div className="text-[11px] text-[#6E7191] font-mono mt-1.5 truncate">
                   {u.email}
                 </div>
-                <div className="text-[11px] font-semibold text-slate-700 mt-1">Pass: <span className="font-mono text-brand-700 font-bold">Password@123</span></div>
+                <div className="text-[11px] font-semibold text-[#9CA3AF] mt-1">Sign in via main login portal</div>
               </button>
             ))}
           </div>
         </div>
 
         {/* Interactive Login Form for Brute-force Testing */}
-        <form onSubmit={handleTestLogin} className="space-y-3 pt-2 border-t border-slate-200">
+        <form onSubmit={handleTestLogin} className="space-y-3.5 pt-3 border-t border-slate-100">
           <div>
-            <label className="block text-xs font-bold text-slate-800 mb-1">
+            <label className="block text-[12.5px] font-semibold text-[#030229] mb-1.5">
               Test Email Address
             </label>
             <input
               type="email"
               value={inputEmail}
               onChange={(e) => setInputEmail(e.target.value)}
-              placeholder="operator@apexpharma.com"
-              className="w-full text-xs px-3 py-2 border border-slate-300 rounded-xl bg-slate-50 text-slate-900 font-medium focus:outline-none focus:ring-2 focus:ring-brand-500/30 focus:border-brand-500 focus:bg-white font-mono"
+              placeholder="user@company.com"
+              className="w-full text-xs px-4 py-2.5 border border-transparent rounded-[10px] bg-[#F7F7F8] text-[#030229] font-medium focus:outline-none focus:border-[#605BFF]/40 focus:bg-white font-mono transition"
             />
           </div>
 
           <div>
-            <label className="block text-xs font-bold text-slate-800 mb-1">
-              Password (Demo default: Password@123)
+            <label className="block text-[12.5px] font-semibold text-[#030229] mb-1.5">
+              Password
             </label>
             <input
               type="password"
               value={inputPassword}
               onChange={(e) => setInputPassword(e.target.value)}
               placeholder="••••••••••••"
-              className="w-full text-xs px-3 py-2 border border-slate-300 rounded-xl bg-slate-50 text-slate-900 font-medium focus:outline-none focus:ring-2 focus:ring-brand-500/30 focus:border-brand-500 focus:bg-white font-mono"
+              className="w-full text-xs px-4 py-2.5 border border-transparent rounded-[10px] bg-[#F7F7F8] text-[#030229] font-medium focus:outline-none focus:border-[#605BFF]/40 focus:bg-white font-mono transition"
             />
           </div>
 
           {errorMessage && (
-            <div className="p-3 rounded-xl bg-rose-50 border border-rose-300 text-rose-800 text-xs font-medium flex items-center gap-2">
-              <ShieldAlert className="w-4 h-4 shrink-0 text-rose-600" />
+            <div className="p-3.5 rounded-[12px] bg-[#FDECEC] text-[#D11A2A] text-xs font-medium flex items-center gap-2">
+              <ShieldAlert className="w-4 h-4 shrink-0" />
               <span>{errorMessage}</span>
             </div>
           )}
 
           <div className="flex items-center justify-between pt-2">
-            <div className="text-xs font-semibold text-slate-600">
-              Failed attempts: <strong className="text-slate-900 font-black">{failedLoginAttempts} / 5</strong>
+            <div className="text-xs font-semibold text-[#6E7191]">
+              Failed attempts: <strong className="text-[#030229] font-bold">{failedLoginAttempts} / 5</strong>
             </div>
-            <div className="flex gap-2">
+            <div className="flex gap-2.5">
               <button
                 type="button"
                 onClick={simulateFailedLogin}
-                className="text-xs text-rose-700 hover:text-rose-900 hover:bg-rose-100 px-3 py-2 rounded-xl font-bold border border-rose-300 transition"
+                className="text-xs bg-[#FDECEC] text-[#D11A2A] hover:bg-[#D11A2A] hover:text-white px-3.5 py-2.5 rounded-[10px] font-semibold transition"
               >
                 Simulate Failed Login
               </button>
               <button
                 type="submit"
-                className="text-xs bg-slate-900 text-white hover:bg-slate-800 px-5 py-2 rounded-xl font-bold shadow-sm transition"
+                className="text-xs bg-[#605BFF] text-white hover:bg-[#4B45E5] px-5 py-2.5 rounded-[10px] font-semibold transition"
               >
                 Sign In
               </button>

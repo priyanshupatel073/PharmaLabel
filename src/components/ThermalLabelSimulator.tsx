@@ -17,6 +17,8 @@ interface DimensionConfig {
   barcodeWidth: number;
   barcodeHeight: number;
   matrixSize: number;
+  logoMaxWidth: string;
+  logoMaxHeight: string;
   name: string;
 }
 
@@ -27,6 +29,8 @@ const dimensionConfigs: Record<LabelDimension, DimensionConfig> = {
     barcodeWidth: 340,
     barcodeHeight: 48,
     matrixSize: 68,
+    logoMaxWidth: '20mm',
+    logoMaxHeight: '11mm',
     name: '4 × 6" (Standard Drum)',
   },
   '6x4': {
@@ -35,6 +39,8 @@ const dimensionConfigs: Record<LabelDimension, DimensionConfig> = {
     barcodeWidth: 500,
     barcodeHeight: 40,
     matrixSize: 56,
+    logoMaxWidth: '22mm',
+    logoMaxHeight: '10mm',
     name: '6 × 4" (Wide Shipper)',
   },
   '4x4': {
@@ -43,6 +49,8 @@ const dimensionConfigs: Record<LabelDimension, DimensionConfig> = {
     barcodeWidth: 380,
     barcodeHeight: 38,
     matrixSize: 52,
+    logoMaxWidth: '17mm',
+    logoMaxHeight: '9mm',
     name: '4 × 4" (Square Pail)',
   },
   '3x2': {
@@ -51,6 +59,8 @@ const dimensionConfigs: Record<LabelDimension, DimensionConfig> = {
     barcodeWidth: 280,
     barcodeHeight: 26,
     matrixSize: 38,
+    logoMaxWidth: '13mm',
+    logoMaxHeight: '6.5mm',
     name: '3 × 2" (Small Container)',
   },
 };
@@ -187,16 +197,26 @@ export const ThermalLabelSimulator: React.FC<ThermalLabelProps> = ({
         {dim === '6x4' ? (
           <>
             {/* Header */}
-            <div className="border-b-2 border-slate-900 pb-1.5 flex items-start justify-between">
-              <div>
-                <div className="text-[9px] font-bold uppercase tracking-wider text-slate-600">
-                  MANUFACTURER & LICENSED TRACEABILITY
-                </div>
-                <div className="text-sm font-extrabold tracking-tight text-slate-900">
-                  {label.companyName}
-                </div>
-                <div className="text-[9px] font-mono text-slate-700">
-                  Mfg Lic No: <span className="font-semibold">{label.mfgLicenseNumber}</span>
+            <div className="border-b-2 border-slate-900 pb-1.5 flex items-start justify-between gap-2">
+              <div className="flex items-center gap-2.5 min-w-0">
+                {label.companyLogoUrl && (
+                  <img
+                    src={label.companyLogoUrl}
+                    alt={label.companyName}
+                    style={{ width: 'auto', height: 'auto', maxWidth: cfg.logoMaxWidth, maxHeight: cfg.logoMaxHeight }}
+                    className="object-contain shrink-0"
+                  />
+                )}
+                <div className="min-w-0">
+                  <div className="text-[9px] font-bold uppercase tracking-wider text-slate-600">
+                    MANUFACTURER & LICENSED TRACEABILITY
+                  </div>
+                  <div className="text-sm font-extrabold tracking-tight text-slate-900">
+                    {label.companyName}
+                  </div>
+                  <div className="text-[9px] font-mono text-slate-700">
+                    Mfg Lic No: <span className="font-semibold">{label.mfgLicenseNumber}</span>
+                  </div>
                 </div>
               </div>
               <div className="text-right flex items-center gap-2">
@@ -310,13 +330,23 @@ export const ThermalLabelSimulator: React.FC<ThermalLabelProps> = ({
         ) : dim === '3x2' ? (
           /* ----------------- 3x2 COMPACT CONTAINER LAYOUT ----------------- */
           <>
-            <div className="border-b border-slate-900 pb-1 flex items-start justify-between">
-              <div>
-                <div className="text-[7px] font-bold uppercase tracking-wider text-slate-600">
-                  APEX HEALTHCARE · LIC: {label.mfgLicenseNumber}
-                </div>
-                <div className="text-xs font-extrabold text-slate-900 truncate max-w-[200px]">
-                  {label.productName}
+            <div className="border-b border-slate-900 pb-1 flex items-start justify-between gap-1.5">
+              <div className="flex items-center gap-1.5 min-w-0">
+                {label.companyLogoUrl && (
+                  <img
+                    src={label.companyLogoUrl}
+                    alt={label.companyName}
+                    style={{ width: 'auto', height: 'auto', maxWidth: cfg.logoMaxWidth, maxHeight: cfg.logoMaxHeight }}
+                    className="object-contain shrink-0"
+                  />
+                )}
+                <div className="min-w-0">
+                  <div className="text-[7px] font-bold uppercase tracking-wider text-slate-600">
+                    {label.companyName.toUpperCase()} · LIC: {label.mfgLicenseNumber}
+                  </div>
+                  <div className="text-xs font-extrabold text-slate-900 truncate max-w-[180px]">
+                    {label.productName}
+                  </div>
                 </div>
               </div>
               <div className="text-right">
@@ -373,18 +403,28 @@ export const ThermalLabelSimulator: React.FC<ThermalLabelProps> = ({
             {/* Top Header Block: Company & Lic No */}
             {showHeaderBar ? (
               <div
-                className="border-b-2 border-slate-900 pb-2 flex items-start justify-between p-2.5 -mx-4 -mt-4 mb-2"
+                className="border-b-2 border-slate-900 pb-2 flex items-start justify-between gap-2 p-2.5 -mx-4 -mt-4 mb-2"
                 style={appearance?.headerBgColor ? { backgroundColor: headerBgColor, color: headerFontColor } : {}}
               >
-                <div>
-                  <div className="text-[9px] font-bold uppercase tracking-wider opacity-80">
-                    {getFieldLabel('company_header', 'MANUFACTURER & LICENSED TRACEABILITY')}
-                  </div>
-                  <div className="text-sm font-extrabold tracking-tight">
-                    {label.companyName}
-                  </div>
-                  <div className="text-[10px] font-mono opacity-90">
-                    {getFieldLabel('mfg_license', 'Mfg Lic No')}: <span className="font-semibold">{label.mfgLicenseNumber}</span>
+                <div className="flex items-center gap-2.5 min-w-0">
+                  {label.companyLogoUrl && (
+                    <img
+                      src={label.companyLogoUrl}
+                      alt={label.companyName}
+                      style={{ width: 'auto', height: 'auto', maxWidth: cfg.logoMaxWidth, maxHeight: cfg.logoMaxHeight }}
+                      className="object-contain shrink-0 bg-white/95 rounded-xs p-0.5"
+                    />
+                  )}
+                  <div className="min-w-0">
+                    <div className="text-[9px] font-bold uppercase tracking-wider opacity-80">
+                      {getFieldLabel('company_header', 'MANUFACTURER & LICENSED TRACEABILITY')}
+                    </div>
+                    <div className="text-sm font-extrabold tracking-tight">
+                      {label.companyName}
+                    </div>
+                    <div className="text-[10px] font-mono opacity-90">
+                      {getFieldLabel('mfg_license', 'Mfg Lic No')}: <span className="font-semibold">{label.mfgLicenseNumber}</span>
+                    </div>
                   </div>
                 </div>
                 <div className="text-right">

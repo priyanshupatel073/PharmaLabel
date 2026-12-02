@@ -18,12 +18,7 @@ require_once __DIR__ . '/../../utils/audit_logger.php';
 require_once __DIR__ . '/../../middleware/auth.php';
 
 $pdo = getDbConnection();
-$user = authenticateRequest(false) ?? [
-    'id'              => 'usr_admin_harihar-265',
-    'name'            => 'Harihar Pharma Plant Admin',
-    'role'            => 'Admin',
-    'organization_id' => 'ORG-HARIHAR-265'
-];
+$user = authenticateRequest(true);
 
 // Resolve target organization
 $orgId = $user['organization_id'] ?? null;
@@ -31,6 +26,30 @@ if (empty($orgId)) {
     // If SuperAdmin or not set, allow query param or default to active plant
     $orgId = $_GET['organization_id'] ?? 'ORG-HARIHAR-265';
 }
+if ($orgId === 'PLATFORM-CAMEL') {
+    sendSuccess([
+        'companyName' => 'Camel Communication (Platform Owner)',
+        'address' => 'Global Cloud Control & Licensing',
+        'contactNumber' => '',
+        'email' => 'admin@camelcomm.in',
+        'mfgLicenseNumber' => 'PLATFORM-OWNER',
+        'gstNumber' => '',
+        'gs1CompanyPrefix' => '8900000',
+        'extensionDigit' => '0',
+        'nextSerialReference' => 1
+    ], 'Platform context active.');
+}
+
+function ensureLogoColumnType(PDO $pdo): void {
+    if ($pdo->getAttribute(PDO::ATTR_DRIVER_NAME) === 'mysql') {
+        $stmt = $pdo->query("SHOW COLUMNS FROM `company_settings` LIKE 'logo_url'");
+        $col = $stmt->fetch(PDO::FETCH_ASSOC);
+        if ($col && stripos((string)$col['Type'], 'varchar') !== false) {
+            $pdo->exec("ALTER TABLE `company_settings` MODIFY COLUMN `logo_url` LONGTEXT NULL");
+        }
+    }
+}
+ensureLogoColumnType($pdo);
 
 function ensureCompanySettings(PDO $pdo, string $orgId): array {
     $stmt = $pdo->prepare("SELECT * FROM company_settings WHERE organization_id = :org_id LIMIT 1");
@@ -38,13 +57,15 @@ function ensureCompanySettings(PDO $pdo, string $orgId): array {
     $row = $stmt->fetch(PDO::FETCH_ASSOC);
 
     if (!$row) {
-        // Look up org name and prefix
-        $stmtOrg = $pdo->prepare("SELECT name, gs1_company_prefix FROM organizations WHERE id = :org_id LIMIT 1");
+        // Look up org details
+        $stmtOrg = $pdo->prepare("SELECT name, plant_location, contact_email, gs1_company_prefix FROM organizations WHERE id = :org_id LIMIT 1");
         $stmtOrg->execute([':org_id' => $orgId]);
         $org = $stmtOrg->fetch(PDO::FETCH_ASSOC);
 
-        $companyName = $org['name'] ?? 'Harihar Pharma Pvt. Ltd';
-        $prefix = $org['gs1_company_prefix'] ?? '874544';
+        $companyName = $org['name'] ?? '';
+        $address     = $org['plant_location'] ?? '';
+        $email       = $org['contact_email'] ?? '';
+        $prefix      = $org['gs1_company_prefix'] ?? '';
 
         $ins = $pdo->prepare("INSERT INTO company_settings (
             organization_id, company_name, address, contact_number, email, mfg_license_number, gst_number,
@@ -52,9 +73,9 @@ function ensureCompanySettings(PDO $pdo, string $orgId): array {
             label_mode, print_density, print_speed, print_method, output_folder_path,
             auto_backup_enabled, auto_backup_time, auto_backup_retention_days, backup_folder_path, organize_by_batch
         ) VALUES (
-            :org_id, :company_name, 'Plot No. 42, GIDC Industrial Estate, Ankleshwar, Gujarat - 393002', '+91 2646 220000', 'regulatory@hariharpharma.com',
-            'G/25/1842-A (Form 25 / Form 28)', '24AAACH1234F1Z8', '', :prefix, '1', 1,
-            'Zebra ZT411 Industrial (Thermal 300DPI - Line 01)', '4x6',
+            :org_id, :company_name, :address, '', :email,
+            '', '', '', :prefix, '1', 1,
+            '', '4x6',
             'full', 15, 6, 'thermal_transfer', 'C:\\\\PharmaLabel\\\\PrintedLabels',
             1, '23:00', 90, 'C:\\\\PharmaLabel\\\\Backups', 1
         )");
@@ -62,6 +83,8 @@ function ensureCompanySettings(PDO $pdo, string $orgId): array {
         $ins->execute([
             ':org_id'       => $orgId,
             ':company_name' => $companyName,
+            ':address'      => $address,
+            ':email'        => $email,
             ':prefix'       => $prefix
         ]);
 
@@ -76,6 +99,42 @@ function ensureCompanySettings(PDO $pdo, string $orgId): array {
 // GET: Retrieve company & printer configuration
 // -----------------------------------------------------------------------------
 if ($_SERVER['REQUEST_METHOD'] === 'GET') {
+    if (($_GET['action'] ?? '') === 'detect_printers') {
+        $printers = [];
+        if (PHP_OS_FAMILY === 'Windows') {
+            $cmd = 'powershell -NoProfile -Command "Get-Printer | Select-Object Name, PrinterStatus, DriverName | ConvertTo-Json -Compress" 2>&1';
+            $output = shell_exec($cmd);
+            if ($output) {
+                $decoded = json_decode(trim($output), true);
+                if (is_array($decoded)) {
+                    // Single object vs array of objects
+                    if (isset($decoded['Name'])) {
+                        $decoded = [$decoded];
+                    }
+                    foreach ($decoded as $p) {
+                        if (!empty($p['Name'])) {
+                            $printers[] = [
+                                'name'   => (string)$p['Name'],
+                                'status' => (string)($p['PrinterStatus'] ?? 'Normal'),
+                                'driver' => (string)($p['DriverName'] ?? '')
+                            ];
+                        }
+                    }
+                }
+            }
+        } else {
+            $output = shell_exec('lpstat -p 2>/dev/null');
+            if ($output) {
+                foreach (explode("\n", $output) as $line) {
+                    if (preg_match('/^printer\s+(\S+)/', trim($line), $m)) {
+                        $printers[] = ['name' => $m[1], 'status' => 'Online', 'driver' => 'CUPS'];
+                    }
+                }
+            }
+        }
+        sendSuccess($printers, count($printers) . ' printer(s) detected from system spooler.');
+    }
+
     try {
         $settings = ensureCompanySettings($pdo, $orgId);
 

@@ -17,19 +17,38 @@ require_once __DIR__ . '/../../utils/response.php';
 require_once __DIR__ . '/../../utils/audit_logger.php';
 require_once __DIR__ . '/../../middleware/auth.php';
 
-$currentUser = authenticateRequest(false);
+$currentUser = authenticateRequest(true);
 $pdo = getDbConnection();
 
-// Resolve valid organization ID dynamically
-$firstOrgId = $pdo->query("SELECT id FROM `organizations` ORDER BY id ASC LIMIT 1")->fetchColumn() ?: 'ORG-HARIHAR-265';
-$requestedOrg = $_GET['organization_id'] ?? ($currentUser['organization_id'] ?? $firstOrgId);
+$method = $_SERVER['REQUEST_METHOD'] ?? 'GET';
 
-// Check if requestedOrg actually exists
+// Strict multi-tenant resolution: authenticated plant users are pinned to their own organization_id
+if ($currentUser && !empty($currentUser['organization_id'])) {
+    $requestedOrg = $currentUser['organization_id'];
+} else {
+    $requestedOrg = $_GET['organization_id'] ?? null;
+}
+
+if (!$requestedOrg || $requestedOrg === 'PLATFORM-CAMEL') {
+    if ($method === 'GET') {
+        sendSuccess([], 'No plant organization selected.');
+    }
+    if (!$currentUser) {
+        $requestedOrg = $pdo->query("SELECT id FROM `organizations` ORDER BY id ASC LIMIT 1")->fetchColumn() ?: 'ORG-HARIHAR-265';
+    } else {
+        sendError('Select a plant organization to manage templates.', 400);
+    }
+}
+
 $stmtCheck = $pdo->prepare("SELECT id FROM `organizations` WHERE id = :id LIMIT 1");
 $stmtCheck->execute([':id' => $requestedOrg]);
-$orgId = $stmtCheck->fetchColumn() ?: $firstOrgId;
-
-$method = $_SERVER['REQUEST_METHOD'] ?? 'GET';
+$orgId = $stmtCheck->fetchColumn();
+if (!$orgId) {
+    if ($method === 'GET') {
+        sendSuccess([], 'Organization not found.');
+    }
+    sendError('Organization not found.', 404);
+}
 
 // Helper to get default 17 pharma fields
 function getDefaultPharmaFields(): array {
@@ -79,40 +98,8 @@ if ($method === 'GET') {
         $stmt->execute([':org_id' => $orgId]);
         $rows = $stmt->fetchAll(PDO::FETCH_ASSOC);
 
-        // If no templates exist for this organization, auto-seed the default verified templates
         if (empty($rows)) {
-            $defaultPayload = json_encode([
-                'appearance' => getDefaultAppearance(),
-                'fields'     => getDefaultPharmaFields(),
-                'elements'   => [
-                    ['id' => 'el_header', 'name' => 'Company Header & Logo', 'label' => 'Company Header', 'enabled' => true, 'fontSize' => 'lg', 'isBold' => true],
-                    ['id' => 'el_prod_name', 'name' => 'Product Name & API Grade', 'label' => 'Product Name', 'enabled' => true, 'fontSize' => 'xl', 'isBold' => true],
-                    ['id' => 'el_batch_num', 'name' => 'Batch / Lot Number', 'label' => 'Batch / Lot', 'enabled' => true, 'fontSize' => 'base', 'isBold' => true],
-                    ['id' => 'el_drum_num', 'name' => 'Drum Number & Total', 'label' => 'Drum Container No.', 'enabled' => true, 'fontSize' => 'base', 'isBold' => true],
-                    ['id' => 'el_weights', 'name' => 'Tare, Net & Gross Weights', 'label' => 'Weight Specification', 'enabled' => true, 'fontSize' => 'base', 'isBold' => true],
-                    ['id' => 'el_dates', 'name' => 'Mfg, Exp & Retest Dates', 'label' => 'Dates Block', 'enabled' => true, 'fontSize' => 'sm', 'isBold' => false],
-                    ['id' => 'el_gtin', 'name' => '14-Digit GTIN', 'label' => 'GTIN-14', 'enabled' => true, 'fontSize' => 'sm', 'isBold' => true],
-                    ['id' => 'el_sscc_text', 'name' => 'Human Readable 18-Digit SSCC', 'label' => 'SSCC (00)', 'enabled' => true, 'fontSize' => 'base', 'isBold' => true],
-                    ['id' => 'el_barcode', 'name' => 'GS1-128 Linear Barcode', 'label' => 'Barcode', 'enabled' => true, 'fontSize' => 'base', 'isBold' => false, 'barcodeType' => 'code128'],
-                    ['id' => 'el_datamatrix', 'name' => 'GS1 2D DataMatrix / QR Code', 'label' => '2D Matrix', 'enabled' => true, 'fontSize' => 'base', 'barcodeType' => 'qr'],
-                    ['id' => 'el_caution', 'name' => 'Storage & Caution Warnings', 'label' => 'Caution Block', 'enabled' => true, 'fontSize' => 'sm', 'isBold' => false]
-                ]
-            ]);
-
-            $seedStmt = $pdo->prepare("INSERT INTO `templates` 
-                (`id`, `organization_id`, `name`, `dimension`, `revision`, `status`, `elements`, `change_summary`, `approver`, `approved_at`, `created_by`) 
-                VALUES 
-                (:id, :org_id, :name, '4x6', '1.0', 'Approved/Effective', :elements, 'Initial validated production template for 4x6 thermal drum labels.', 'Dr. Anjali Nair (Supervisor QA)', NOW(), 'Vikram Joshi (Admin)')");
-            
-            $seedStmt->execute([
-                ':id'       => 'tpl_standard_export_' . substr(md5($orgId), 0, 6),
-                ':org_id'   => $orgId,
-                ':name'     => 'Bulk Export API Standard (4x6")',
-                ':elements' => $defaultPayload
-            ]);
-
-            $stmt->execute([':org_id' => $orgId]);
-            $rows = $stmt->fetchAll(PDO::FETCH_ASSOC);
+            sendSuccess([], 'No templates found for this organization.');
         }
 
         // Format templates for frontend
@@ -195,6 +182,25 @@ if ($method === 'POST') {
             ], $orgId, $currentUser);
 
             sendSuccess(['id' => $newId, 'revision' => $nextRev, 'status' => 'Draft'], "Branched new Draft revision $nextRev successfully.");
+        }
+
+        // ACTION: Submit Draft for QA Review
+        if ($action === 'submit_review') {
+            if (empty($tplId)) {
+                sendError('Template ID is required.', 400);
+            }
+            $stmtSub = $pdo->prepare("UPDATE `templates` SET `status` = 'In Review' WHERE `id` = :id AND `organization_id` = :org_id");
+            $stmtSub->execute([':id' => $tplId, ':org_id' => $orgId]);
+
+            logAuditTrail($pdo, 'SUBMIT_TEMPLATE_REVIEW', 'Template Management', [
+                'batch_ref' => $tplId,
+                'old_value' => 'Draft',
+                'new_value' => 'In Review',
+                'reason'    => 'Submitted for QA Approval',
+                'outcome'   => 'SUCCESS'
+            ], $orgId, $currentUser);
+
+            sendSuccess(['id' => $tplId, 'status' => 'In Review'], 'Template submitted for QA review.');
         }
 
         // ACTION: Approve for Production (QA Supervisor Electronic Signature)

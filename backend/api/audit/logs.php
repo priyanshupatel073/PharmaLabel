@@ -16,10 +16,15 @@ require_once __DIR__ . '/../../config/database.php';
 require_once __DIR__ . '/../../utils/response.php';
 require_once __DIR__ . '/../../middleware/auth.php';
 
-$currentUser = authenticateRequest(false);
+$currentUser = authenticateRequest(true);
 $pdo = getDbConnection();
 
 $orgId = $_GET['organization_id'] ?? ($currentUser['organization_id'] ?? null);
+if ($currentUser && !empty($currentUser['organization_id']) && ($currentUser['role'] ?? '') !== 'SuperAdmin') {
+    $orgId = $currentUser['organization_id'];
+} else {
+    $orgId = $_GET['organization_id'] ?? ($currentUser['organization_id'] ?? null);
+}
 $fromDate = trim((string)($_GET['from'] ?? ''));
 $toDate = trim((string)($_GET['to'] ?? ''));
 $module = trim((string)($_GET['module'] ?? 'ALL'));
@@ -37,6 +42,7 @@ try {
     // Tenant boundary
     if (!empty($orgId) && ($currentUser['role'] ?? '') !== 'SuperAdmin') {
         $where[] = "(`organization_id` = :org_id OR `organization_id` IS NULL)";
+        $where[] = "`organization_id` = :org_id";
         $params[':org_id'] = $orgId;
     }
 

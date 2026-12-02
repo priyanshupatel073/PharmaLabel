@@ -136,8 +136,8 @@ function notifyAdminActivity(
         </body>
         </html>';
 
-        // 5. Dispatch via real Hostinger SMTP
-        $res = sendSmtpEmail($adminEmail, 'Plant Administrator', $subject, $htmlContent);
+        // 5. Dispatch via real Hostinger SMTP (supports comma-separated team alert emails)
+        $res = sendMultiRecipientSmtpEmail($adminEmail, 'Plant Administrator', $subject, $htmlContent);
 
         // 6. Log to sent_emails.log
         $logEntry = "================================================================================\n";

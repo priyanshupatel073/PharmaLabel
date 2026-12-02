@@ -5,23 +5,25 @@ export default {
     extend: {
       colors: {
         brand: {
-          50:  '#eff6ff',
-          100: '#dbeafe',
-          200: '#bfdbfe',
-          500: '#3b82f6',
-          600: '#2563eb',
-          700: '#1d4ed8',
+          50:  '#F4F3FF',
+          100: '#EAE8FF',
+          200: '#D4D1FF',
+          500: '#605BFF',
+          600: '#605BFF',
+          700: '#4B45E5',
         },
-        canvas: '#f4f6fb',
+        canvas: '#F7F7FB',
+        ink: '#030229',
+        muted: '#6E7191',
       },
       fontFamily: {
-        sans: ['Inter', 'system-ui', 'Segoe UI', 'sans-serif'],
+        sans: ['"Plus Jakarta Sans"', 'Inter', 'system-ui', 'Segoe UI', 'sans-serif'],
         mono: ['JetBrains Mono', 'ui-monospace', 'Consolas', 'monospace'],
       },
       boxShadow: {
-        card:   '0 2px 12px rgba(0,0,0,0.07)',
-        cardHov:'0 8px 28px rgba(0,0,0,0.12)',
-        nav:    '0 4px 15px rgba(99,102,241,0.30)',
+        card:   '0 4px 24px rgba(3, 2, 41, 0.04)',
+        cardHov:'0 10px 30px rgba(96, 91, 255, 0.08)',
+        nav:    '0 6px 20px rgba(96, 91, 255, 0.25)',
       },
       borderRadius: {
         xl2: '1rem',

@@ -16,22 +16,85 @@ require_once __DIR__ . '/../../config/cors.php';
 require_once __DIR__ . '/../../config/database.php';
 require_once __DIR__ . '/../../utils/response.php';
 require_once __DIR__ . '/../../utils/audit_logger.php';
+require_once __DIR__ . '/../../utils/activity_notifier.php';
 require_once __DIR__ . '/../../middleware/auth.php';
 
-$currentUser = authenticateRequest(false);
+$currentUser = authenticateRequest(true);
 $pdo = getDbConnection();
 
-// Resolve valid organization ID dynamically
-$firstOrgId = $pdo->query("SELECT id FROM `organizations` ORDER BY id ASC LIMIT 1")->fetchColumn() ?: 'ORG-HARIHAR-265';
-$requestedOrg = $_GET['organization_id'] ?? ($currentUser['organization_id'] ?? $firstOrgId);
+$method = $_SERVER['REQUEST_METHOD'] ?? 'GET';
+ensureSsccColumnWidth($pdo);
+ensureDrumWorkflowColumns($pdo);
+
+// Strict multi-tenant resolution: authenticated plant users are pinned to their own organization_id
+if ($currentUser && !empty($currentUser['organization_id'])) {
+    $requestedOrg = $currentUser['organization_id'];
+} else {
+    $requestedOrg = $_GET['organization_id'] ?? null;
+}
+
+if (!$requestedOrg || $requestedOrg === 'PLATFORM-CAMEL') {
+    if ($method === 'GET' && ($_GET['action'] ?? '') !== 'scan_sscc') {
+        sendSuccess([], 'No plant organization selected.');
+    }
+    if (!$currentUser) {
+        $requestedOrg = $pdo->query("SELECT id FROM `organizations` ORDER BY id ASC LIMIT 1")->fetchColumn() ?: 'ORG-HARIHAR-265';
+    } else {
+        sendError('Select a plant organization to perform batch operations.', 400);
+    }
+}
 
 $stmtCheck = $pdo->prepare("SELECT id, gs1_company_prefix FROM `organizations` WHERE id = :id LIMIT 1");
 $stmtCheck->execute([':id' => $requestedOrg]);
 $orgRow = $stmtCheck->fetch(PDO::FETCH_ASSOC);
-$orgId = $orgRow ? $orgRow['id'] : $firstOrgId;
-$companyPrefix = $orgRow ? ($orgRow['gs1_company_prefix'] ?: '8901234') : '8901234';
+if (!$orgRow) {
+    if ($method === 'GET' && ($_GET['action'] ?? '') !== 'scan_sscc') {
+        sendSuccess([], 'Organization not found.');
+    }
+    sendError('Organization not found.', 404);
+}
+$orgId = $orgRow['id'];
+$companyPrefix = $orgRow['gs1_company_prefix'] ?: '8901234';
 
-$method = $_SERVER['REQUEST_METHOD'] ?? 'GET';
+// Helper: Ensure SSCC columns are wide enough for "(00)" + 18-digit SSCC (22+ chars)
+function ensureSsccColumnWidth(PDO $pdo): void {
+    if ($pdo->getAttribute(PDO::ATTR_DRIVER_NAME) === 'mysql') {
+        $stmt = $pdo->query("SHOW COLUMNS FROM `drums` LIKE 'sscc'");
+        $col = $stmt->fetch(PDO::FETCH_ASSOC);
+        if ($col && stripos((string)$col['Type'], 'varchar(20)') !== false) {
+            $pdo->exec("ALTER TABLE `drums` MODIFY COLUMN `sscc` VARCHAR(32) NULL");
+            $pdo->exec("ALTER TABLE `label_snapshots` MODIFY COLUMN `sscc` VARCHAR(32) NOT NULL");
+            $pdo->exec("ALTER TABLE `audit_logs` MODIFY COLUMN `sscc` VARCHAR(32) NULL");
+        }
+    }
+}
+
+// Helper: Ensure drum reprint/damage Maker-Checker workflow columns exist
+function ensureDrumWorkflowColumns(PDO $pdo): void {
+    $driver = $pdo->getAttribute(PDO::ATTR_DRIVER_NAME);
+    if ($driver === 'mysql') {
+        $cols = $pdo->query("DESCRIBE `drums`")->fetchAll(PDO::FETCH_COLUMN);
+    } else {
+        $rows = $pdo->query("PRAGMA table_info(`drums`)")->fetchAll(PDO::FETCH_ASSOC);
+        $cols = array_column($rows, 'name');
+    }
+
+    $needed = [
+        'pending_request_type'   => 'VARCHAR(20) NULL',
+        'pending_request_reason' => 'TEXT NULL',
+        'pending_disposition'    => 'VARCHAR(255) NULL',
+        'pending_requested_by'   => 'VARCHAR(120) NULL',
+        'pending_requested_at'   => 'DATETIME NULL',
+        'reprint_approved'       => 'TINYINT(1) NOT NULL DEFAULT 0',
+        'reprint_approved_by'    => 'VARCHAR(120) NULL',
+        'reprint_approved_at'    => 'DATETIME NULL'
+    ];
+    foreach ($needed as $colName => $def) {
+        if (!in_array($colName, $cols, true)) {
+            $pdo->exec("ALTER TABLE `drums` ADD COLUMN `$colName` $def");
+        }
+    }
+}
 
 // Helper: Calculate GS1 Mod-10 Check Digit for SSCC-18
 function calculateGs1CheckDigit(string $digits17): int {
@@ -138,130 +201,86 @@ function ensureSeedProducts(PDO $pdo, string $orgId): void {
 // GET: Fetch All Batches with Drums for Organization
 // ----------------------------------------------------------------------------
 if ($method === 'GET') {
+    $getAction = $_GET['action'] ?? '';
+    if ($getAction === 'scan_sscc') {
+        $rawSscc = trim((string)($_GET['sscc'] ?? ''));
+        $digitsOnly = preg_replace('/\D/', '', $rawSscc);
+        // Handle optional (00) AI prefix (20 digits -> strip leading 00 to get 18-digit SSCC)
+        if (strlen($digitsOnly) === 20 && substr($digitsOnly, 0, 2) === '00') {
+            $digitsOnly = substr($digitsOnly, 2);
+        }
+        if (strlen($digitsOnly) < 18) {
+            sendError('Invalid barcode length. Scan or enter an 18-digit GS1 SSCC-18 code (with or without AI 00 prefix).', 400);
+        }
+
+        $core17 = substr($digitsOnly, 0, 17);
+        $expectedCheck = calculateGs1CheckDigit($core17);
+        $enteredCheck = (int)substr($digitsOnly, 17, 1);
+        $checksumValid = ($expectedCheck === $enteredCheck);
+
+        // Search matching drum in organization
+        $stmtScan = $pdo->prepare("
+            SELECT d.*, b.batch_number, b.product_id, b.product_name, b.total_drums,
+                   b.mfg_date, b.expiry_date, b.retest_date, b.status AS batch_status, b.authorized_by
+            FROM `drums` d
+            INNER JOIN `batches` b ON d.batch_id = b.id
+            WHERE d.organization_id = :org_id
+              AND (d.sscc = :raw_sscc OR d.sscc = :fmt_sscc OR REPLACE(REPLACE(REPLACE(COALESCE(d.sscc,''), '(00)', ''), ' ', ''), '-', '') = :digits)
+            LIMIT 1
+        ");
+        $stmtScan->execute([
+            ':org_id'   => $orgId,
+            ':raw_sscc' => $rawSscc,
+            ':fmt_sscc' => '(00)' . $digitsOnly,
+            ':digits'   => $digitsOnly
+        ]);
+        $match = $stmtScan->fetch(PDO::FETCH_ASSOC);
+
+        if (!$match) {
+            sendSuccess([
+                'found'          => false,
+                'checksumValid'  => $checksumValid,
+                'sscc18'         => $digitsOnly,
+                'expectedCheck'  => $expectedCheck,
+                'enteredCheck'   => $enteredCheck,
+                'drum'           => null
+            ], $checksumValid ? 'Check digit valid, but no drum matching this SSCC exists in facility records.' : 'Invalid GS1 Mod-10 check digit and no matching drum found.');
+        }
+
+        sendSuccess([
+            'found'         => true,
+            'checksumValid' => $checksumValid,
+            'sscc18'        => $digitsOnly,
+            'expectedCheck' => $expectedCheck,
+            'enteredCheck'  => $enteredCheck,
+            'drum'          => [
+                'batchNumber'        => $match['batch_number'],
+                'productId'          => $match['product_id'],
+                'productName'        => $match['product_name'],
+                'drumNumber'         => (int)$match['drum_number'],
+                'totalDrums'         => (int)$match['total_drums'],
+                'netWeight'          => (float)$match['net_weight'],
+                'grossWeight'        => (float)$match['gross_weight'],
+                'tareWeight'         => (float)$match['tare_weight'],
+                'sscc'               => $match['sscc'],
+                'status'             => $match['status'],
+                'batchStatus'        => $match['batch_status'],
+                'mfgDate'            => $match['mfg_date'],
+                'expiryDate'         => $match['expiry_date'],
+                'authorizedBy'       => $match['authorized_by'],
+                'labelGeneratedAt'   => $match['label_generated_at'],
+                'reprintCount'       => (int)($match['reprint_count'] ?? 0)
+            ]
+        ], 'Barcode verified against serialized manufacturing records.');
+    }
+
     try {
-        ensureSeedProducts($pdo, $orgId);
         $stmtBatches = $pdo->prepare("SELECT * FROM `batches` WHERE `organization_id` = :org_id ORDER BY `created_at` DESC");
         $stmtBatches->execute([':org_id' => $orgId]);
         $batchRows = $stmtBatches->fetchAll(PDO::FETCH_ASSOC);
 
-        // Auto-seed initial verified production batches if table is empty
         if (empty($batchRows)) {
-            $pdo->beginTransaction();
-
-            $seedBatches = [
-                [
-                    'id' => 'batch_para_004',
-                    'batch_number' => 'BATCH-PARA-2026-004',
-                    'product_id' => 'prod_1',
-                    'product_name' => 'Paracetamol Pure API (Fine Powder)',
-                    'batch_size_kg' => 1000.00,
-                    'total_drums' => 40,
-                    'default_net_weight' => 25.00,
-                    'mfg_date' => '2026-11-20',
-                    'expiry_date' => '2031-11-19',
-                    'retest_date' => '2028-11-19',
-                    'status' => 'In Progress',
-                    'authorized_by' => 'Dr. Anjali Nair (Supervisor QA)',
-                    'authorized_at' => '2026-11-20 09:30:00',
-                    'created_by' => 'Ramesh Kumar (Operator)',
-                    'printed_count' => 5
-                ],
-                [
-                    'id' => 'batch_metf_001',
-                    'batch_number' => 'BATCH-METF-2026-001',
-                    'product_id' => 'prod_3',
-                    'product_name' => 'Metformin HCl BP/USP Granular',
-                    'batch_size_kg' => 500.00,
-                    'total_drums' => 20,
-                    'default_net_weight' => 25.00,
-                    'mfg_date' => '2026-11-22',
-                    'expiry_date' => '2030-11-21',
-                    'retest_date' => '2028-11-21',
-                    'status' => 'Pending',
-                    'authorized_by' => null,
-                    'authorized_at' => null,
-                    'created_by' => 'Suresh Patel (Operator)',
-                    'printed_count' => 0
-                ],
-                [
-                    'id' => 'batch_ator_002',
-                    'batch_number' => 'BATCH-ATOR-2026-002',
-                    'product_id' => 'prod_2',
-                    'product_name' => 'Atorvastatin Calcium Trihydrate API (USP)',
-                    'batch_size_kg' => 250.00,
-                    'total_drums' => 25,
-                    'default_net_weight' => 10.00,
-                    'mfg_date' => '2026-11-10',
-                    'expiry_date' => '2029-11-09',
-                    'retest_date' => '2028-05-09',
-                    'status' => 'Completed',
-                    'authorized_by' => 'Dr. Anjali Nair (Supervisor QA)',
-                    'authorized_at' => '2026-11-10 11:00:00',
-                    'created_by' => 'Akshay Rawal (Admin)',
-                    'printed_count' => 25
-                ]
-            ];
-
-            $stmtInsBatch = $pdo->prepare("INSERT INTO `batches` 
-                (`id`, `organization_id`, `batch_number`, `product_id`, `product_name`, `batch_size_kg`, `total_drums`, `default_net_weight`, `mfg_date`, `expiry_date`, `retest_date`, `status`, `authorized_by`, `authorized_at`, `created_by`, `created_at`) 
-                VALUES 
-                (:id, :org_id, :batch_number, :product_id, :product_name, :batch_size_kg, :total_drums, :default_net_weight, :mfg_date, :expiry_date, :retest_date, :status, :authorized_by, :authorized_at, :created_by, NOW())");
-
-            $stmtInsDrum = $pdo->prepare("INSERT INTO `drums` 
-                (`organization_id`, `batch_id`, `drum_number`, `net_weight`, `gross_weight`, `tare_weight`, `sscc`, `status`, `reprint_count`, `label_generated_at`) 
-                VALUES 
-                (:org_id, :batch_id, :drum_number, :net_weight, :gross_weight, :tare_weight, :sscc, :status, 0, :label_generated_at)");
-
-            $serialTracker = 1000;
-            foreach ($seedBatches as $sb) {
-                $stmtInsBatch->execute([
-                    ':id'                 => $sb['id'],
-                    ':org_id'             => $orgId,
-                    ':batch_number'       => $sb['batch_number'],
-                    ':product_id'         => $sb['product_id'],
-                    ':product_name'       => $sb['product_name'],
-                    ':batch_size_kg'      => $sb['batch_size_kg'],
-                    ':total_drums'        => $sb['total_drums'],
-                    ':default_net_weight' => $sb['default_net_weight'],
-                    ':mfg_date'           => $sb['mfg_date'],
-                    ':expiry_date'        => $sb['expiry_date'],
-                    ':retest_date'        => $sb['retest_date'],
-                    ':status'             => $sb['status'],
-                    ':authorized_by'      => $sb['authorized_by'],
-                    ':authorized_at'      => $sb['authorized_at'],
-                    ':created_by'         => $sb['created_by']
-                ]);
-
-                $printedCount = $sb['printed_count'];
-                for ($d = 1; $d <= $sb['total_drums']; $d++) {
-                    $serialTracker++;
-                    $sscc = generateSscc($companyPrefix, $serialTracker);
-                    $isPrinted = $d <= $printedCount;
-                    $status = $isPrinted ? 'Printed' : 'Pending';
-                    $genAt = $isPrinted ? date('Y-m-d H:i:s') : null;
-
-                    $net = (float)$sb['default_net_weight'];
-                    $gross = round($net + 2.20, 2);
-                    $tare = 2.20;
-
-                    $stmtInsDrum->execute([
-                        ':org_id'             => $orgId,
-                        ':batch_id'           => $sb['id'],
-                        ':drum_number'        => $d,
-                        ':net_weight'         => $net,
-                        ':gross_weight'       => $gross,
-                        ':tare_weight'        => $tare,
-                        ':sscc'               => $sscc,
-                        ':status'             => $status,
-                        ':label_generated_at' => $genAt
-                    ]);
-                }
-            }
-
-            $pdo->commit();
-
-            $stmtBatches->execute([':org_id' => $orgId]);
-            $batchRows = $stmtBatches->fetchAll(PDO::FETCH_ASSOC);
+            sendSuccess([], 'No batches found for this organization.');
         }
 
         // Fetch drums for all batches in a single fast indexed query
@@ -277,13 +296,25 @@ if ($method === 'GET') {
                 $drumsByBatch[$bId] = [];
             }
             $drumsByBatch[$bId][] = [
-                'drumNumber'   => (int)$drum['drum_number'],
-                'netWeight'    => (float)$drum['net_weight'],
-                'grossWeight'  => (float)$drum['gross_weight'],
-                'tareWeight'   => (float)$drum['tare_weight'],
-                'sscc'         => $drum['sscc'] ?? null,
-                'status'       => $drum['status'],
-                'reprintCount' => (int)($drum['reprint_count'] ?? 0)
+                'drumNumber'         => (int)$drum['drum_number'],
+                'netWeight'          => (float)$drum['net_weight'],
+                'grossWeight'        => (float)$drum['gross_weight'],
+                'tareWeight'         => (float)$drum['tare_weight'],
+                'sscc'               => $drum['sscc'] ?? null,
+                'status'             => $drum['status'],
+                'labelGeneratedAt'   => $drum['label_generated_at'] ?? null,
+                'reprintCount'       => (int)($drum['reprint_count'] ?? 0),
+                'damagedReason'        => $drum['damaged_reason'] ?? null,
+                'damagedAt'            => $drum['damaged_at'] ?? null,
+                'damagedDisposition'   => $drum['damaged_disposition'] ?? null,
+                'pendingRequestType'   => $drum['pending_request_type'] ?? null,
+                'pendingRequestReason' => $drum['pending_request_reason'] ?? null,
+                'pendingDisposition'   => $drum['pending_disposition'] ?? null,
+                'pendingRequestedBy'   => $drum['pending_requested_by'] ?? null,
+                'pendingRequestedAt'   => $drum['pending_requested_at'] ?? null,
+                'reprintApproved'      => !empty($drum['reprint_approved']),
+                'reprintApprovedBy'    => $drum['reprint_approved_by'] ?? null,
+                'reprintApprovedAt'    => $drum['reprint_approved_at'] ?? null
             ];
         }
 
@@ -333,8 +364,6 @@ $input = json_decode($raw, true) ?? [];
 $action = $_GET['action'] ?? ($input['action'] ?? 'create');
 
 try {
-    ensureSeedProducts($pdo, $orgId);
-
     // ------------------------------------------------------------------------
     // ACTION: Create Batch (2-Tab Modal Submission)
     // ------------------------------------------------------------------------
@@ -347,7 +376,8 @@ try {
         $defaultNet  = (float)($input['defaultNetWeight'] ?? ($input['default_net_weight'] ?? 25.0));
         $mfgDate     = trim((string)($input['mfgDate'] ?? ($input['mfg_date'] ?? '')));
         $expiryDate  = trim((string)($input['expiryDate'] ?? ($input['expiry_date'] ?? '')));
-        $retestDate  = !empty($input['retestDate'] ?? $input['retest_date']) ? trim((string)($input['retestDate'] ?? $input['retest_date'])) : null;
+        $rawRetest   = $input['retestDate'] ?? ($input['retest_date'] ?? null);
+        $retestDate  = !empty($rawRetest) ? trim((string)$rawRetest) : null;
         $status      = $input['status'] ?? 'Pending';
 
         if (empty($batchNumber) || empty($productId) || $totalDrums <= 0 || $batchSizeKg <= 0) {
@@ -641,38 +671,356 @@ try {
             status = 'Printed', 
             label_generated_at = NOW(),
             sscc = COALESCE(sscc, :sscc)
-            WHERE batch_id = :batch_id AND drum_number = :drum_num");
+            WHERE batch_id = :batch_id AND organization_id = :org_id AND drum_number = :drum_num AND status = 'Pending'");
 
-        $serialTracker = time();
+        $stmtSer = $pdo->prepare("SELECT next_serial_reference FROM `company_settings` WHERE organization_id = :org_id LIMIT 1 FOR UPDATE");
+        $stmtSer->execute([':org_id' => $orgId]);
+        $serialTracker = (int)($stmtSer->fetchColumn() ?: 1);
+
+        $printedCount = 0;
         foreach ($drumNumbers as $dNum) {
-            $serialTracker++;
             $generatedSscc = generateSscc($companyPrefix, $serialTracker);
             $stmtUpd->execute([
                 ':sscc'     => $generatedSscc,
                 ':batch_id' => $batchId,
+                ':org_id'   => $orgId,
                 ':drum_num' => (int)$dNum
             ]);
+            if ($stmtUpd->rowCount() > 0) {
+                $serialTracker++;
+                $printedCount++;
+            }
         }
 
-        if ($batch['status'] === 'Pending') {
-            $pdo->prepare("UPDATE `batches` SET status = 'In Progress' WHERE id = :id")->execute([':id' => $batchId]);
+        $pdo->prepare("UPDATE `company_settings` SET next_serial_reference = :next WHERE organization_id = :org_id")
+            ->execute([':next' => $serialTracker, ':org_id' => $orgId]);
+
+        // Check if all drums in this batch are now Printed (or Damaged) -> mark Batch as Completed
+        $stmtRem = $pdo->prepare("SELECT COUNT(*) FROM `drums` WHERE batch_id = :batch_id AND organization_id = :org_id AND status NOT IN ('Printed', 'Damaged')");
+        $stmtRem->execute([':batch_id' => $batchId, ':org_id' => $orgId]);
+        $remainingPending = (int)$stmtRem->fetchColumn();
+
+        $newBatchStatus = ($remainingPending === 0) ? 'Completed' : 'In Progress';
+        if ($batch['status'] !== $newBatchStatus) {
+            $pdo->prepare("UPDATE `batches` SET status = :status WHERE id = :id AND organization_id = :org_id")
+                ->execute([':status' => $newBatchStatus, ':id' => $batchId, ':org_id' => $orgId]);
         }
 
-        $drumCount = count($drumNumbers);
+        $drumCount = $printedCount;
+        $pdo->prepare("UPDATE `organizations` SET total_drums_printed = total_drums_printed + :cnt WHERE id = :org_id")
+            ->execute([':cnt' => $drumCount, ':org_id' => $orgId]);
+
         logAuditTrail($pdo, 'PRINT_DRUM_LABELS', 'Serialization', [
             'batch_ref' => $batch['batch_number'],
-            'new_value' => "$drumCount drum label(s) printed | Type: $labelType | Template: $templateId",
-            'reason'    => "Validated thermal drum printing for drums: " . implode(', ', array_slice($drumNumbers, 0, 10)) . ($drumCount > 10 ? '...' : ''),
+            'new_value' => "$drumCount drum label(s) printed | Type: $labelType | Template: $templateId | Batch Status: $newBatchStatus",
+            'reason'    => "Validated thermal drum printing for drums: " . implode(', ', array_slice($drumNumbers, 0, 10)) . (count($drumNumbers) > 10 ? '...' : ''),
             'outcome'   => 'SUCCESS'
         ], $orgId, $currentUser);
 
         $pdo->commit();
 
+        if ($drumCount > 0 && function_exists('notifyAdminActivity')) {
+            notifyAdminActivity($pdo, $orgId, $currentUser ?? ['name' => 'Operator', 'role' => 'Operator'], 'OPERATOR_PRINT', "Drum Labels Printed ({$batch['batch_number']})", [
+                'Batch'        => $batch['batch_number'],
+                'Drums Printed'=> (string)$drumCount,
+                'Batch Status' => $newBatchStatus
+            ]);
+        }
+
         sendSuccess([
             'batch_id'     => $batchId,
+            'batch_status' => $newBatchStatus,
             'printedDrums' => $drumNumbers,
             'count'        => $drumCount
         ], "$drumCount drum label(s) marked as Printed.");
+    }
+
+    // ------------------------------------------------------------------------
+    // ACTION: Request Reprint (Operator submits mandatory reason for Supervisor)
+    // ------------------------------------------------------------------------
+    if ($action === 'request_reprint') {
+        $batchId = trim((string)($input['batch_id'] ?? ($input['batchId'] ?? '')));
+        $drumNum = (int)($input['drum_number'] ?? ($input['drumNumber'] ?? 0));
+        $reason  = trim((string)($input['reason'] ?? ''));
+
+        if (empty($batchId) || $drumNum <= 0 || empty($reason)) {
+            sendError('Batch ID, Drum Number, and a mandatory reason are required to request a reprint.', 400);
+        }
+
+        $stmtD = $pdo->prepare("SELECT d.*, b.batch_number FROM `drums` d INNER JOIN `batches` b ON d.batch_id = b.id WHERE d.batch_id = :bid AND d.organization_id = :org_id AND d.drum_number = :dnum LIMIT 1");
+        $stmtD->execute([':bid' => $batchId, ':org_id' => $orgId, ':dnum' => $drumNum]);
+        $drumRow = $stmtD->fetch(PDO::FETCH_ASSOC);
+        if (!$drumRow) {
+            sendError("Drum #$drumNum not found in batch.", 404);
+        }
+        if ($drumRow['status'] === 'Pending') {
+            sendError("Drum #$drumNum has not been printed yet.", 400);
+        }
+
+        $requester = ($currentUser['name'] ?? 'Operator') . ' (' . ($currentUser['role'] ?? 'Operator') . ')';
+        $nowStr = date('Y-m-d H:i:s');
+        $pdo->prepare("UPDATE `drums` SET
+            pending_request_type = 'REPRINT',
+            pending_request_reason = :reason,
+            pending_disposition = NULL,
+            pending_requested_by = :req_by,
+            pending_requested_at = :req_at
+            WHERE batch_id = :bid AND organization_id = :org_id AND drum_number = :dnum")
+            ->execute([':reason' => $reason, ':req_by' => $requester, ':req_at' => $nowStr, ':bid' => $batchId, ':org_id' => $orgId, ':dnum' => $drumNum]);
+
+        logAuditTrail($pdo, 'REPRINT_REQUEST_SUBMITTED', 'Serialization', [
+            'batch_ref' => $drumRow['batch_number'],
+            'drum_ref'  => "Drum #$drumNum",
+            'sscc'      => $drumRow['sscc'] ?? null,
+            'new_value' => 'Pending Supervisor Review (REPRINT)',
+            'reason'    => $reason,
+            'outcome'   => 'SUCCESS'
+        ], $orgId, $currentUser);
+
+        if (function_exists('notifyAdminActivity')) {
+            notifyAdminActivity($pdo, $orgId, $currentUser ?? ['name' => 'Operator', 'role' => 'Operator'], 'REPRINT_DAMAGE', "Reprint Request Submitted ({$drumRow['batch_number']} Drum #$drumNum)", [
+                'Batch'     => $drumRow['batch_number'],
+                'Drum'      => "#$drumNum",
+                'SSCC'      => $drumRow['sscc'] ?? 'N/A',
+                'Requester' => $requester,
+                'Reason'    => $reason
+            ]);
+        }
+
+        sendSuccess(['batch_id' => $batchId, 'drumNumber' => $drumNum, 'pendingRequestType' => 'REPRINT', 'pendingRequestReason' => $reason, 'pendingRequestedBy' => $requester, 'pendingRequestedAt' => $nowStr], 'Reprint request submitted for Supervisor review.');
+    }
+
+    // ------------------------------------------------------------------------
+    // ACTION: Request Damaged Label (Operator submits mandatory reason for Supervisor)
+    // ------------------------------------------------------------------------
+    if ($action === 'request_damage') {
+        $batchId     = trim((string)($input['batch_id'] ?? ($input['batchId'] ?? '')));
+        $drumNum     = (int)($input['drum_number'] ?? ($input['drumNumber'] ?? 0));
+        $reason      = trim((string)($input['reason'] ?? ''));
+        $disposition = trim((string)($input['disposition'] ?? 'Scrapped & Destroyed under QA Supervision'));
+
+        if (empty($batchId) || $drumNum <= 0 || empty($reason)) {
+            sendError('Batch ID, Drum Number, and a mandatory damage description are required.', 400);
+        }
+
+        $stmtD = $pdo->prepare("SELECT d.*, b.batch_number FROM `drums` d INNER JOIN `batches` b ON d.batch_id = b.id WHERE d.batch_id = :bid AND d.organization_id = :org_id AND d.drum_number = :dnum LIMIT 1");
+        $stmtD->execute([':bid' => $batchId, ':org_id' => $orgId, ':dnum' => $drumNum]);
+        $drumRow = $stmtD->fetch(PDO::FETCH_ASSOC);
+        if (!$drumRow) {
+            sendError("Drum #$drumNum not found in batch.", 404);
+        }
+
+        $requester = ($currentUser['name'] ?? 'Operator') . ' (' . ($currentUser['role'] ?? 'Operator') . ')';
+        $nowStr = date('Y-m-d H:i:s');
+        $pdo->prepare("UPDATE `drums` SET
+            pending_request_type = 'DAMAGE',
+            pending_request_reason = :reason,
+            pending_disposition = :disp,
+            pending_requested_by = :req_by,
+            pending_requested_at = :req_at
+            WHERE batch_id = :bid AND organization_id = :org_id AND drum_number = :dnum")
+            ->execute([':reason' => $reason, ':disp' => $disposition, ':req_by' => $requester, ':req_at' => $nowStr, ':bid' => $batchId, ':org_id' => $orgId, ':dnum' => $drumNum]);
+
+        logAuditTrail($pdo, 'DAMAGE_REQUEST_SUBMITTED', 'Serialization', [
+            'batch_ref' => $drumRow['batch_number'],
+            'drum_ref'  => "Drum #$drumNum",
+            'sscc'      => $drumRow['sscc'] ?? null,
+            'new_value' => "Pending Supervisor Review (DAMAGE - $disposition)",
+            'reason'    => $reason,
+            'outcome'   => 'SUCCESS'
+        ], $orgId, $currentUser);
+
+        if (function_exists('notifyAdminActivity')) {
+            notifyAdminActivity($pdo, $orgId, $currentUser ?? ['name' => 'Operator', 'role' => 'Operator'], 'REPRINT_DAMAGE', "Damaged Label Report Submitted ({$drumRow['batch_number']} Drum #$drumNum)", [
+                'Batch'       => $drumRow['batch_number'],
+                'Drum'        => "#$drumNum",
+                'SSCC'        => $drumRow['sscc'] ?? 'N/A',
+                'Disposition' => $disposition,
+                'Requester'   => $requester,
+                'Reason'      => $reason
+            ]);
+        }
+
+        sendSuccess(['batch_id' => $batchId, 'drumNumber' => $drumNum, 'pendingRequestType' => 'DAMAGE', 'pendingRequestReason' => $reason, 'pendingDisposition' => $disposition, 'pendingRequestedBy' => $requester, 'pendingRequestedAt' => $nowStr], 'Damaged label report submitted for Supervisor review.');
+    }
+
+    // ------------------------------------------------------------------------
+    // ACTION: Supervisor Reviews Reprint / Damage Request (Approve or Reject)
+    // ------------------------------------------------------------------------
+    if ($action === 'review_drum_request') {
+        $role = (string)($currentUser['role'] ?? 'Operator');
+        if (!in_array($role, ['Supervisor', 'Admin', 'SuperAdmin'], true)) {
+            sendError('Access Denied: Only QA Supervisor or Admin can approve/reject reprint or damage requests.', 403);
+        }
+
+        $batchId    = trim((string)($input['batch_id'] ?? ($input['batchId'] ?? '')));
+        $drumNum    = (int)($input['drum_number'] ?? ($input['drumNumber'] ?? 0));
+        $approved   = !empty($input['approved']);
+        $reviewNote = trim((string)($input['review_note'] ?? ($input['reason'] ?? '')));
+
+        if (empty($batchId) || $drumNum <= 0) {
+            sendError('Batch ID and Drum Number are required.', 400);
+        }
+
+        $stmtD = $pdo->prepare("SELECT d.*, b.batch_number FROM `drums` d INNER JOIN `batches` b ON d.batch_id = b.id WHERE d.batch_id = :bid AND d.organization_id = :org_id AND d.drum_number = :dnum LIMIT 1");
+        $stmtD->execute([':bid' => $batchId, ':org_id' => $orgId, ':dnum' => $drumNum]);
+        $drumRow = $stmtD->fetch(PDO::FETCH_ASSOC);
+        if (!$drumRow || empty($drumRow['pending_request_type'])) {
+            sendError("No pending request found for Drum #$drumNum.", 404);
+        }
+
+        $reqType = $drumRow['pending_request_type'];
+        $reviewer = ($currentUser['name'] ?? 'Supervisor') . " ($role)";
+        $nowStr = date('Y-m-d H:i:s');
+
+        if ($approved) {
+            if ($reqType === 'REPRINT') {
+                $pdo->prepare("UPDATE `drums` SET
+                    reprint_approved = 1,
+                    reprint_approved_by = :rev,
+                    reprint_approved_at = :rev_at,
+                    pending_request_type = NULL,
+                    pending_request_reason = NULL,
+                    pending_disposition = NULL,
+                    pending_requested_by = NULL,
+                    pending_requested_at = NULL
+                    WHERE batch_id = :bid AND organization_id = :org_id AND drum_number = :dnum")
+                    ->execute([':rev' => $reviewer, ':rev_at' => $nowStr, ':bid' => $batchId, ':org_id' => $orgId, ':dnum' => $drumNum]);
+
+                logAuditTrail($pdo, 'REPRINT_REQUEST_APPROVED', 'Serialization', [
+                    'batch_ref' => $drumRow['batch_number'],
+                    'drum_ref'  => "Drum #$drumNum",
+                    'sscc'      => $drumRow['sscc'] ?? null,
+                    'old_value' => 'Blocked (Printed)',
+                    'new_value' => "1-Time Reprint Unlocked by $reviewer",
+                    'reason'    => $reviewNote ?: $drumRow['pending_request_reason'],
+                    'outcome'   => 'SUCCESS'
+                ], $orgId, $currentUser);
+            } else {
+                // DAMAGE approved -> mark Damaged AND unlock 1-time replacement reprint for Operator
+                $pdo->prepare("UPDATE `drums` SET
+                    status = 'Damaged',
+                    damaged_reason = :d_reason,
+                    damaged_at = :d_at,
+                    damaged_disposition = :d_disp,
+                    reprint_approved = 1,
+                    reprint_approved_by = :rev,
+                    reprint_approved_at = :rev_at,
+                    pending_request_type = NULL,
+                    pending_request_reason = NULL,
+                    pending_disposition = NULL,
+                    pending_requested_by = NULL,
+                    pending_requested_at = NULL
+                    WHERE batch_id = :bid AND organization_id = :org_id AND drum_number = :dnum")
+                    ->execute([
+                        ':d_reason' => $drumRow['pending_request_reason'],
+                        ':d_at'     => $nowStr,
+                        ':d_disp'   => $drumRow['pending_disposition'] ?: 'Scrapped & Destroyed under QA Supervision',
+                        ':rev'      => $reviewer,
+                        ':rev_at'   => $nowStr,
+                        ':bid'      => $batchId,
+                        ':org_id'   => $orgId,
+                        ':dnum'     => $drumNum
+                    ]);
+
+                logAuditTrail($pdo, 'DAMAGE_REQUEST_APPROVED', 'Serialization', [
+                    'batch_ref' => $drumRow['batch_number'],
+                    'drum_ref'  => "Drum #$drumNum",
+                    'sscc'      => $drumRow['sscc'] ?? null,
+                    'old_value' => $drumRow['status'],
+                    'new_value' => 'Damaged (' . ($drumRow['pending_disposition'] ?: 'Scrapped') . ')',
+                    'reason'    => $reviewNote ?: $drumRow['pending_request_reason'],
+                    'outcome'   => 'SUCCESS'
+                ], $orgId, $currentUser);
+            }
+        } else {
+            // Rejected
+            $pdo->prepare("UPDATE `drums` SET
+                pending_request_type = NULL,
+                pending_request_reason = NULL,
+                pending_disposition = NULL,
+                pending_requested_by = NULL,
+                pending_requested_at = NULL
+                WHERE batch_id = :bid AND organization_id = :org_id AND drum_number = :dnum")
+                ->execute([':bid' => $batchId, ':org_id' => $orgId, ':dnum' => $drumNum]);
+
+            logAuditTrail($pdo, 'DRUM_REQUEST_REJECTED', 'Serialization', [
+                'batch_ref' => $drumRow['batch_number'],
+                'drum_ref'  => "Drum #$drumNum",
+                'sscc'      => $drumRow['sscc'] ?? null,
+                'old_value' => "Pending $reqType Request",
+                'new_value' => "Rejected by $reviewer",
+                'reason'    => $reviewNote ?: 'Rejected during QA Supervisor review',
+                'outcome'   => 'SUCCESS'
+            ], $orgId, $currentUser);
+        }
+
+        if (function_exists('notifyAdminActivity')) {
+            notifyAdminActivity($pdo, $orgId, $currentUser ?? ['name' => 'Supervisor', 'role' => 'Supervisor'], 'SUPERVISOR_AUTH', "Drum #$drumNum $reqType Request " . ($approved ? 'Approved' : 'Rejected'), [
+                'Batch'       => $drumRow['batch_number'],
+                'Drum'        => "#$drumNum",
+                'Request'     => $reqType,
+                'Decision'    => $approved ? 'Approved' : 'Rejected',
+                'Reviewed By' => $reviewer
+            ]);
+        }
+
+        sendSuccess([
+            'batch_id'   => $batchId,
+            'drumNumber' => $drumNum,
+            'reqType'    => $reqType,
+            'approved'   => $approved,
+            'reviewedBy' => $reviewer,
+            'reviewedAt' => $nowStr
+        ], $approved ? "$reqType request approved for Drum #$drumNum." : "$reqType request rejected for Drum #$drumNum.");
+    }
+
+    // ------------------------------------------------------------------------
+    // ACTION: Execute Approved 1-Time Reprint (Reuses exact SSCC, then re-locks)
+    // ------------------------------------------------------------------------
+    if ($action === 'reprint_approved_drum') {
+        $batchId = trim((string)($input['batch_id'] ?? ($input['batchId'] ?? '')));
+        $drumNum = (int)($input['drum_number'] ?? ($input['drumNumber'] ?? 0));
+
+        if (empty($batchId) || $drumNum <= 0) {
+            sendError('Batch ID and Drum Number are required.', 400);
+        }
+
+        $stmtD = $pdo->prepare("SELECT d.*, b.batch_number FROM `drums` d INNER JOIN `batches` b ON d.batch_id = b.id WHERE d.batch_id = :bid AND d.organization_id = :org_id AND d.drum_number = :dnum LIMIT 1");
+        $stmtD->execute([':bid' => $batchId, ':org_id' => $orgId, ':dnum' => $drumNum]);
+        $drumRow = $stmtD->fetch(PDO::FETCH_ASSOC);
+        if (!$drumRow) {
+            sendError("Drum #$drumNum not found.", 404);
+        }
+        if (empty($drumRow['reprint_approved'])) {
+            sendError("Access Denied: Supervisor approval is required before reprinting Drum #$drumNum.", 403);
+        }
+
+        $newCount = ((int)($drumRow['reprint_count'] ?? 0)) + 1;
+        $nowStr = date('Y-m-d H:i:s');
+        $pdo->prepare("UPDATE `drums` SET
+            status = 'Printed',
+            reprint_count = :rc,
+            reprint_approved = 0,
+            label_generated_at = :lga
+            WHERE batch_id = :bid AND organization_id = :org_id AND drum_number = :dnum")
+            ->execute([':rc' => $newCount, ':lga' => $nowStr, ':bid' => $batchId, ':org_id' => $orgId, ':dnum' => $drumNum]);
+
+        logAuditTrail($pdo, 'REPRINT_LABEL_EXECUTED', 'Serialization', [
+            'batch_ref' => $drumRow['batch_number'],
+            'drum_ref'  => "Drum #$drumNum",
+            'sscc'      => $drumRow['sscc'] ?? null,
+            'new_value' => "Reprint #$newCount Executed (Approved by {$drumRow['reprint_approved_by']})",
+            'reason'    => 'Authorized 1-time reprint executed and drum re-locked',
+            'outcome'   => 'SUCCESS'
+        ], $orgId, $currentUser);
+
+        sendSuccess([
+            'batch_id'     => $batchId,
+            'drumNumber'   => $drumNum,
+            'reprintCount' => $newCount,
+            'sscc'         => $drumRow['sscc']
+        ], "Reprint #$newCount executed for Drum #$drumNum.");
     }
 
     sendError("Unknown action '$action'.", 400);

@@ -17,8 +17,13 @@ require_once __DIR__ . '/../../config/mail.php';
 require_once __DIR__ . '/../../utils/response.php';
 require_once __DIR__ . '/../../utils/smtp_client.php';
 require_once __DIR__ . '/../../utils/audit_logger.php';
+require_once __DIR__ . '/../../middleware/auth.php';
 
 try {
+    $currentUser = authenticateRequest(true);
+    if (($currentUser['role'] ?? '') !== 'SuperAdmin') {
+        sendError('Access Denied: SuperAdmin privileges required.', 403);
+    }
     $envFile = __DIR__ . '/../../.env';
     $logFile = __DIR__ . '/../../logs/sent_emails.log';
 

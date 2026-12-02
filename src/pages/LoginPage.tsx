@@ -2,50 +2,45 @@ import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useApp } from '../context/AppContext';
 import { INITIAL_USERS } from '../utils/mockData';
-import { Role, User } from '../types';
+import { User } from '../types';
 import {
   FlaskConical,
   Building2,
-  ShieldCheck,
   Lock,
-  Mail,
   Eye,
   EyeOff,
   AlertTriangle,
-  ArrowRight,
-  Sparkles,
-  CheckCircle2,
-  Layers,
   ChevronDown,
   X,
   Check,
-  Shield
+  ShieldCheck,
+  Barcode,
+  FileCheck2
 } from 'lucide-react';
 
 export const LoginPage: React.FC = () => {
   const {
     login,
     organizations,
-    getLockoutRemainingForEmail,
-    getFailedAttemptsForEmail,
     recordFailedLoginForEmail,
     triggerLockoutForEmail,
     clearLockoutForEmail,
-    resetAllLockouts,
     securityPolicy
   } = useApp();
 
   const navigate = useNavigate();
 
   const [activeTab, setActiveTab] = useState<'company' | 'superadmin'>('company');
-  const [selectedOrgId, setSelectedOrgId] = useState<string>(organizations[0]?.id || 'ORG-APEX');
-  const [email, setEmail] = useState<string>('supervisor@apexpharma.com');
-  const [password, setPassword] = useState<string>('Password@123');
+  const [selectedOrgId, setSelectedOrgId] = useState<string>(organizations[0]?.id || 'ORG-HARIHAR-265');
+  const [email, setEmail] = useState<string>('');
+  const [password, setPassword] = useState<string>('');
   const [showPassword, setShowPassword] = useState<boolean>(false);
   const [agreeTerms, setAgreeTerms] = useState<boolean>(true);
   const [errorMessage, setErrorMessage] = useState<string>('');
   const [isSubmitting, setIsSubmitting] = useState<boolean>(false);
   const [activeLockout, setActiveLockout] = useState<number>(0);
+  const [heroSlide, setHeroSlide] = useState<number>(0);
+  const [showForgotHelp, setShowForgotHelp] = useState<boolean>(false);
   const [currentPolicy, setCurrentPolicy] = useState(securityPolicy || {
     max_failed_attempts: 10,
     lockout_duration_min: 5,
@@ -63,6 +58,12 @@ export const LoginPage: React.FC = () => {
       setCurrentPolicy(securityPolicy);
     }
   }, [securityPolicy]);
+
+  useEffect(() => {
+    if (!selectedOrgId && organizations.length > 0) {
+      setSelectedOrgId(organizations[0].id);
+    }
+  }, [organizations, selectedOrgId]);
 
   useEffect(() => {
     if (activeTab === 'company' && selectedOrgId) {
@@ -91,122 +92,22 @@ export const LoginPage: React.FC = () => {
     }
   }, []);
 
-  // Helper to get default email for an org
-  const getDefaultEmailForOrg = (orgId: string): string => {
-    if (orgId === 'ORG-SUNPHARMA') return 'admin@sunpharma.com';
-    if (orgId === 'ORG-CIPLA') return 'admin@cipla.com';
-    return 'supervisor@apexpharma.com';
-  };
-
-  // Sync lockout & attempts status on tab or company change (avoids keypress fetch spam)
-  useEffect(() => {
-    if (!email) {
-      setActiveLockout(0);
-      setErrorMessage('');
-      return;
-    }
-
-    const emailKey = email.trim().toLowerCase();
-
-    // 1. Instant check from local per-email lockout map
-    const localRemaining = getLockoutRemainingForEmail(emailKey);
-    if (localRemaining > 0) {
-      setActiveLockout(localRemaining);
-      setErrorMessage(`Account (${email}) is locked due to ${currentPolicy.max_failed_attempts || 10} consecutive failed login attempts (${localRemaining}s remaining).`);
-      return;
-    } else {
-      setActiveLockout(0);
-    }
-
-    // 2. Check against backend database for this specific email
-    if (emailKey.includes('@')) {
-      fetch(`/api/auth/login.php?email=${encodeURIComponent(emailKey)}`)
-        .then(res => res.json())
-        .then(json => {
-          if (json?.data?.locked) {
-            const sec = json.data.remaining_seconds || 900;
-            triggerLockoutForEmail(emailKey, sec);
-            setActiveLockout(sec);
-            setErrorMessage(`Account (${email}) is locked in database (21 CFR Part 11). Please wait (${sec}s remaining).`);
-          } else {
-            setActiveLockout(0);
-            if (json?.data?.failed_attempts === 0) {
-              clearLockoutForEmail(emailKey);
-            }
-          }
-        })
-        .catch(() => {});
-    }
-  }, [activeTab, selectedOrgId]);
-
-  // Countdown timer for activeLockout
-  useEffect(() => {
-    if (activeLockout <= 0) return;
-    const interval = setInterval(() => {
-      setActiveLockout(prev => {
-        const next = Math.max(0, prev - 1);
-        if (next === 0) {
-          clearLockoutForEmail(email);
-          setErrorMessage('');
-        }
-        return next;
-      });
-    }, 1000);
-    return () => clearInterval(interval);
-  }, [activeLockout, email]);
-
-  const handleEmailChange = (val: string) => {
-    setEmail(val);
-    setErrorMessage('');
-    const remaining = getLockoutRemainingForEmail(val.trim().toLowerCase());
-    setActiveLockout(remaining);
-  };
-
-  const handleEmailBlur = () => {
-    if (email && email.includes('@')) {
-      const emailKey = email.trim().toLowerCase();
-      fetch(`/api/auth/login.php?email=${encodeURIComponent(emailKey)}`)
-        .then(res => res.json())
-        .then(json => {
-          if (json?.data?.locked) {
-            const sec = json.data.remaining_seconds || 900;
-            triggerLockoutForEmail(emailKey, sec);
-            setActiveLockout(sec);
-            setErrorMessage(`Account (${email}) is locked in database (21 CFR Part 11). Please wait (${sec}s remaining).`);
-          }
-        })
-        .catch(() => {});
-    }
-  };
-
-  // Handle Organization Change
   const handleOrgChange = (orgId: string) => {
     setSelectedOrgId(orgId);
     setErrorMessage('');
-    const newEmail = getDefaultEmailForOrg(orgId);
-    setEmail(newEmail);
-    setPassword('Password@123');
-    setActiveLockout(getLockoutRemainingForEmail(newEmail));
+    setEmail('');
+    setPassword('');
+    setActiveLockout(0);
   };
 
-  // Handle Tab Switch
   const handleTabChange = (tab: 'company' | 'superadmin') => {
     setActiveTab(tab);
     setErrorMessage('');
-    if (tab === 'superadmin') {
-      const superEmail = 'superadmin@camelcomm.in';
-      setEmail(superEmail);
-      setPassword('Pharma@0712');
-      setActiveLockout(getLockoutRemainingForEmail(superEmail));
-    } else {
-      const companyEmail = getDefaultEmailForOrg(selectedOrgId);
-      setEmail(companyEmail);
-      setPassword('Password@123');
-      setActiveLockout(getLockoutRemainingForEmail(companyEmail));
-    }
+    setEmail('');
+    setPassword('');
+    setActiveLockout(0);
   };
 
-  // Perform Real Backend Authenticated Login
   const handleLoginSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (activeLockout > 0) {
@@ -219,7 +120,6 @@ export const LoginPage: React.FC = () => {
       return;
     }
 
-    // License Check for Client Plants (Blocked licenses do not start attempt session)
     if (activeTab === 'company') {
       const matchedOrg = organizations.find(o => o.id === selectedOrgId);
       if (matchedOrg) {
@@ -251,7 +151,6 @@ export const LoginPage: React.FC = () => {
       const res = await response.json();
 
       if (response.ok && res.success) {
-        // Clear lockout for this specific email
         clearLockoutForEmail(email);
         setActiveLockout(0);
 
@@ -263,7 +162,6 @@ export const LoginPage: React.FC = () => {
         const dbUser = res.data.user;
         const matchedMock = INITIAL_USERS.find(u => u.email.toLowerCase() === dbUser.email.toLowerCase()) || INITIAL_USERS.find(u => u.role === dbUser.role);
 
-        // Strictly prioritize dynamic database permissions for the user's role
         const dynamicPermissions = Array.isArray(dbUser.permissions)
           ? dbUser.permissions
           : (matchedMock ? matchedMock.permissions : ['print_labels', 'view_audit']);
@@ -292,22 +190,18 @@ export const LoginPage: React.FC = () => {
           navigate('/dashboard');
         }
       } else {
-        // Handle failed login
         const maxAttempts = currentPolicy.max_failed_attempts || 10;
         const lockoutMin = currentPolicy.lockout_duration_min || 5;
         const lockoutSec = lockoutMin * 60;
 
         if (res.errors?.license_blocked || res.message?.includes('EXPIRED') || res.message?.includes('SUSPENDED')) {
-          // Company license block -> do NOT count as password attempt!
           setErrorMessage(res.message);
         } else if (response.status === 403 && (res.errors?.locked || res.message?.includes('locked') || res.message?.includes('consecutive'))) {
-          // Lockout triggered in database for this email!
           const remainingSec = res.errors?.remaining_seconds || lockoutSec;
           triggerLockoutForEmail(email, remainingSec);
           setActiveLockout(remainingSec);
           setErrorMessage(res.message);
         } else {
-          // Increment attempt for THIS specific email
           const nextAttempts = recordFailedLoginForEmail(email);
           if (nextAttempts >= maxAttempts) {
             triggerLockoutForEmail(email, lockoutSec);
@@ -319,14 +213,13 @@ export const LoginPage: React.FC = () => {
           }
         }
       }
-    } catch (err: any) {
+    } catch {
       setErrorMessage('Unable to communicate with authentication server. Please check backend.');
     } finally {
       setIsSubmitting(false);
     }
   };
 
-  // Manual Lockout Override for Testing
   const handleOverrideUnlock = async () => {
     try {
       await fetch('/api/auth/login.php?action=unlock', {
@@ -334,7 +227,7 @@ export const LoginPage: React.FC = () => {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ email: email.trim() })
       });
-    } catch (e) {}
+    } catch {}
     clearLockoutForEmail(email);
     setActiveLockout(0);
     setErrorMessage('');
@@ -342,270 +235,370 @@ export const LoginPage: React.FC = () => {
 
   const selectedOrg = organizations.find(o => o.id === selectedOrgId);
 
+  const heroSlides = [
+    {
+      title: 'Seamless Serialization',
+      desc: 'Effortlessly track API batches, drum weights, and GS1 SSCC-18 barcodes in real-time.'
+    },
+    {
+      title: 'QA Line Clearance',
+      desc: 'Enforce dual-control Maker-Checker approval across every production lot.'
+    },
+    {
+      title: '21 CFR Part 11 Verified',
+      desc: 'Tamper-evident electronic records built for GxP manufacturing compliance.'
+    }
+  ];
+
+  const activeSlide = heroSlides[heroSlide] || heroSlides[0];
+  const minPassLen = currentPolicy.min_password_length || 8;
+  const maxFailedAttempts = currentPolicy.max_failed_attempts || 10;
+  const meetsLengthCheck = password.length >= minPassLen;
+
   return (
-    <div className="min-h-screen bg-gradient-to-b from-[#eaf2fc] via-[#f3f7fd] to-[#e4edf9] flex flex-col justify-between items-center py-6 sm:py-10 px-4 font-sans selection:bg-[#0088ff] selection:text-white">
-      {/* Top Brand Subtitle */}
-      <div className="flex items-center gap-2 mb-4 sm:mb-6">
-        <div className="w-8 h-8 rounded-xl bg-gradient-to-tr from-[#0055ff] to-[#00d4ff] flex items-center justify-center shadow-md shadow-blue-500/20 text-white">
-          <FlaskConical className="w-4 h-4" />
-        </div>
-        <div className="text-left">
-          <div className="text-sm font-extrabold text-[#0d3b75] tracking-tight flex items-center gap-1.5">
-            <span>PharmLabel</span>
-            <span className="text-[10px] font-black px-1.5 py-0.2 rounded-full bg-[#0088ff]/10 text-[#0077ff] border border-[#0088ff]/20">
-              PRO
-            </span>
-          </div>
-          <div className="text-[10px] text-[#6b88b0] font-medium">GxP & 21 CFR Part 11 Serialization Architecture</div>
-        </div>
-      </div>
-
-      {/* Main White Card Container (Matching Reference Image) */}
-      <div className="w-full max-w-[440px] bg-white rounded-[32px] shadow-[0_20px_60px_-15px_rgba(15,50,110,0.12)] border border-[#d8e6f5] overflow-hidden transition-all">
-        {/* Top Segmented Tabs Bar (Matching Screenshot Tabs) */}
-        <div className="bg-[#e9f1fc] p-1.5 flex items-center justify-between text-xs font-semibold border-b border-[#d8e6f5]">
-          <button
-            type="button"
-            onClick={() => handleTabChange('company')}
-            className={`flex-1 py-2 px-3 rounded-2xl text-center text-xs transition-all ${activeTab === 'company'
-              ? 'bg-white text-[#0d3b75] font-bold shadow-xs'
-              : 'text-[#6280a8] hover:text-[#0d3b75]'
-              }`}
+    <div className="min-h-screen bg-[#F3F4FA] flex items-center justify-center p-4 sm:p-6 font-sans text-[#030229] selection:bg-[#4E4CF3] selection:text-white">
+      {/* Medium Centered Split Auth Card */}
+      <div className="w-full max-w-[840px] bg-white rounded-[24px] shadow-[0_22px_64px_rgba(15,23,42,0.08)] p-3 sm:p-3.5 grid grid-cols-1 md:grid-cols-12 overflow-hidden">
+        {/* Left Blue Flow Gradient Showcase Panel */}
+        <div className="md:col-span-6 relative rounded-[18px] overflow-hidden bg-gradient-to-b from-[#1A73FF] via-[#2F52F4] to-[#4A47EC] text-white min-h-[250px] md:min-h-[550px] flex flex-col justify-between px-7 py-9 text-center select-none">
+          {/* Flowing Organic Mesh Wave Contour SVG (matching uploaded design) */}
+          <svg
+            viewBox="0 0 420 560"
+            preserveAspectRatio="none"
+            className="absolute inset-0 w-full h-full pointer-events-none opacity-85"
+            fill="none"
+            xmlns="http://www.w3.org/2000/svg"
           >
-            Plant Sign In
-          </button>
+            <defs>
+              <linearGradient id="waveRibbonA" x1="0%" y1="0%" x2="100%" y2="100%">
+                <stop offset="0%" stopColor="#FFFFFF" stopOpacity="0.16" />
+                <stop offset="100%" stopColor="#FFFFFF" stopOpacity="0.02" />
+              </linearGradient>
+              <linearGradient id="waveRibbonB" x1="100%" y1="0%" x2="0%" y2="100%">
+                <stop offset="0%" stopColor="#93C5FD" stopOpacity="0.22" />
+                <stop offset="100%" stopColor="#FFFFFF" stopOpacity="0.03" />
+              </linearGradient>
+            </defs>
+            {/* Layered soft ribbons */}
+            <path
+              d="M-40 245 C 55 180, 145 275, 235 210 C 315 152, 375 180, 460 135 L 460 390 L -40 390 Z"
+              fill="url(#waveRibbonA)"
+            />
+            <path
+              d="M-40 295 C 40 340, 155 215, 255 270 C 335 312, 385 240, 460 215 L 460 440 L -40 440 Z"
+              fill="url(#waveRibbonB)"
+            />
+            {/* Fine topographic flowing contour lines */}
+            {[0, 12, 24, 36, 48, 60, 72, 84, 96, 108].map((offset, idx) => (
+              <path
+                key={`w1-${idx}`}
+                d={`M-50 ${175 + offset} C ${75 + idx * 4} ${115 + offset}, ${175 - idx * 3} ${245 + offset}, ${285 + idx * 2} ${165 + offset} C ${345} ${120 + offset}, 395 ${165 + offset}, 470 ${125 + offset}`}
+                stroke="rgba(255,255,255,0.14)"
+                strokeWidth="1.2"
+              />
+            ))}
+            {[0, 14, 28, 42, 56, 70, 84].map((offset, idx) => (
+              <path
+                key={`w2-${idx}`}
+                d={`M-50 ${310 + offset * 0.7} C 65 ${355 + offset * 0.6}, 170 ${240 + offset * 0.8}, 270 ${295 + offset * 0.7} C 350 ${335 + offset * 0.5}, 405 ${270 + offset * 0.6}, 470 ${250 + offset * 0.7}`}
+                stroke="rgba(255,255,255,0.11)"
+                strokeWidth="1.1"
+              />
+            ))}
+          </svg>
 
-          <button
-            type="button"
-            onClick={() => handleTabChange('superadmin')}
-            className={`flex-1 py-2 px-3 rounded-2xl text-center text-xs transition-all ${activeTab === 'superadmin'
-              ? 'bg-white text-[#0d3b75] font-bold shadow-xs'
-              : 'text-[#6280a8] hover:text-[#0d3b75]'
-              }`}
-          >
-            SuperAdmin
-          </button>
-        </div>
-
-        {/* Card Body */}
-        <div className="p-6 sm:p-8">
-          {/* Top Logo & Title */}
-          <div className="flex items-center justify-between mb-2">
-            <div className="flex items-center gap-2">
-              <div className="w-7 h-7 rounded-lg bg-[#0088ff]/10 border border-[#0088ff]/25 flex items-center justify-center text-[#0077ff]">
-                <Shield className="w-4 h-4" />
-              </div>
-              <div className="text-[11px] font-extrabold uppercase tracking-wider text-[#0d3b75]">
-                {activeTab === 'superadmin' ? 'Camel Portal' : 'Pharma Workspace'}
-              </div>
-            </div>
-            <span className="text-[10px] font-bold font-mono text-emerald-600 bg-emerald-50 px-2 py-0.5 rounded-full border border-emerald-200 flex items-center gap-1">
-              <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
-              SLA 99.98%
-            </span>
+          {/* Top Welcome Heading */}
+          <div className="relative z-10 pt-2">
+            <h1 className="text-[22px] sm:text-[24px] font-bold tracking-tight text-white">
+              Welcome to PharmaLabel
+            </h1>
+            <p className="text-[12.5px] text-white/85 font-normal mt-1">
+              Your Gateway to Effortless Serialization.
+            </p>
           </div>
 
-          <h1 className="text-2xl sm:text-3xl font-extrabold text-[#0d3b75] tracking-tight text-center mb-6">
-            {activeTab === 'superadmin' ? 'SuperAdmin Sign In' : 'Sign In'}
-          </h1>
-
-          {/* Main Form */}
-          <form onSubmit={handleLoginSubmit} className="space-y-4">
-            {/* Field 1: Organization Dropdown (Only for Company Login) */}
-            {activeTab === 'company' && (
-              <div>
-                <label className="text-xs font-bold text-[#0d3b75] ml-3 mb-1.5 block">
-                  Organization / Plant
-                </label>
-                <div className="relative flex items-center bg-[#f7faff] border border-[#d2e2f3] rounded-full overflow-hidden focus-within:border-[#0088ff] focus-within:ring-2 focus-within:ring-[#0088ff]/20">
-                  <div className="w-11 h-11 flex items-center justify-center border-r border-[#dbe7f5] text-[#0080ff] shrink-0">
-                    <Building2 className="w-4 h-4" />
-                  </div>
-                  <select
-                    value={selectedOrgId}
-                    onChange={(e) => handleOrgChange(e.target.value)}
-                    className="flex-1 bg-transparent px-3.5 py-2.5 text-xs text-[#0d3b75] font-semibold appearance-none focus:outline-none cursor-pointer"
-                  >
-                    {organizations.map(org => (
-                      <option key={org.id} value={org.id}>
-                        {org.name} ({org.id})
-                      </option>
-                    ))}
-                  </select>
-
-                  <div className="w-10 h-11 flex items-center justify-center border-l border-[#dbe7f5] text-[#0080ff] shrink-0">
-                    <ChevronDown className="w-4 h-4" />
-                  </div>
-                </div>
-                <div className="text-[10px] text-[#6b88b0] ml-3 mt-1.5 flex items-center justify-between">
-                  <span>{selectedOrg?.plantLocation}</span>
-                  <span className={`font-bold font-mono px-2 py-0.5 rounded-full text-[9px] ${
-                    selectedOrg?.licenseStatus === 'ACTIVE' 
-                      ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' 
-                      : selectedOrg?.licenseStatus === 'WARNING'
-                      ? 'bg-amber-50 text-amber-700 border border-amber-200'
-                      : 'bg-rose-50 text-rose-700 border border-rose-200 font-extrabold'
-                  }`}>
-                    License: {selectedOrg?.licenseStatus}
-                  </span>
-                </div>
-
-                {selectedOrg && (selectedOrg.licenseStatus === 'EXPIRED' || selectedOrg.licenseStatus === 'SUSPENDED') && (
-                  <div className="mt-2.5 p-2.5 rounded-2xl bg-rose-50 border border-rose-200 text-rose-700 text-[11px] flex items-center gap-2">
-                    <AlertTriangle className="w-4 h-4 text-rose-600 shrink-0" />
-                    <span>This plant's license is <strong>{selectedOrg.licenseStatus}</strong>. Login is blocked until renewed via SuperAdmin.</span>
-                  </div>
-                )}
-              </div>
-            )}
-
-            {/* Field 2: Login Identifier (Username or Email) */}
-            <div>
-              <label className="text-xs font-bold text-[#0d3b75] ml-3 mb-1.5 block">
-                {activeTab === 'superadmin' ? 'SuperAdmin Master Email' : 'Username or Email'}
-              </label>
-              <div className="relative flex items-center bg-[#f7faff] border border-[#d2e2f3] rounded-full overflow-hidden focus-within:border-[#0088ff] focus-within:ring-2 focus-within:ring-[#0088ff]/20">
-                <div className="w-11 h-11 flex items-center justify-center border-r border-[#dbe7f5] text-[#0080ff] shrink-0">
-                  <Mail className="w-4 h-4" />
-                </div>
-                <input
-                  type="text"
-                  required
-                  value={email}
-                  onChange={(e) => handleEmailChange(e.target.value)}
-                  onBlur={handleEmailBlur}
-                  placeholder={activeTab === 'superadmin' ? 'superadmin@camelcomm.in' : 'username or email@company.com'}
-                  className="flex-1 bg-transparent px-3.5 py-2.5 text-xs text-[#0d3b75] font-medium placeholder:text-[#9ab1ce] focus:outline-none"
-                />
-                {email && (
-                  <button
-                    type="button"
-                    onClick={() => setEmail('')}
-                    className="w-8 h-11 flex items-center justify-center text-slate-400 hover:text-rose-500 transition mr-1"
-                  >
-                    <span className="w-4 h-4 rounded-full bg-rose-400 text-white text-[10px] flex items-center justify-center font-bold">
-                      <X className="w-3 h-3" />
-                    </span>
-                  </button>
-                )}
-              </div>
-              <div className="text-[10px] text-[#8ea4bf] ml-3 mt-1">
-                {activeTab === 'superadmin' ? 'Platform management credential' : 'Corporate employee directory address'}
-              </div>
-            </div>
-
-            {/* Field 3: Password (Pill style with lock icon on left and toggle on right) */}
-            <div>
-              <label className="text-xs font-bold text-[#0d3b75] ml-3 mb-1.5 block">
-                Password
-              </label>
-              <div className="relative flex items-center bg-[#f7faff] border border-[#d2e2f3] rounded-full overflow-hidden focus-within:border-[#0088ff] focus-within:ring-2 focus-within:ring-[#0088ff]/20">
-                <div className="w-11 h-11 flex items-center justify-center border-r border-[#dbe7f5] text-[#0080ff] shrink-0">
-                  <Lock className="w-4 h-4" />
-                </div>
-                <input
-                  type={showPassword ? 'text' : 'password'}
-                  required
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  placeholder="••••••••••••"
-                  className="flex-1 bg-transparent px-3.5 py-2.5 text-xs text-[#0d3b75] font-medium placeholder:text-[#9ab1ce] focus:outline-none"
-                />
-
-                {password && (
-                  <button
-                    type="button"
-                    onClick={() => setPassword('')}
-                    className="w-6 h-11 flex items-center justify-center text-slate-400 hover:text-rose-500 transition"
-                  >
-                    <span className="w-4 h-4 rounded-full bg-rose-400 text-white text-[10px] flex items-center justify-center font-bold">
-                      <X className="w-3 h-3" />
-                    </span>
-                  </button>
-                )}
-
+          {/* Bottom Interactive Highlight & Pagination Dots */}
+          <div className="relative z-10 pb-1">
+            <h2 className="text-[18px] font-bold text-white tracking-tight">
+              {activeSlide.title}
+            </h2>
+            <p className="text-[12px] text-white/85 mt-1.5 max-w-[260px] mx-auto leading-relaxed">
+              {activeSlide.desc}
+            </p>
+            <div className="flex items-center justify-center gap-1.5 mt-4">
+              {heroSlides.map((_, idx) => (
                 <button
+                  key={idx}
                   type="button"
-                  onClick={() => setShowPassword(!showPassword)}
-                  className="w-10 h-11 flex items-center justify-center border-l border-[#dbe7f5] text-[#0080ff] hover:text-[#0055ff] transition shrink-0"
-                >
-                  {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
-                </button>
+                  onClick={() => setHeroSlide(idx)}
+                  aria-label={`Highlight ${idx + 1}`}
+                  className={`h-1.5 rounded-full transition-all ${
+                    heroSlide === idx
+                      ? 'w-5 bg-white'
+                      : 'w-1.5 bg-white/45 hover:bg-white/75'
+                  }`}
+                />
+              ))}
+            </div>
+          </div>
+        </div>
+
+        {/* Right Form Column (Medium Compact Proportions) */}
+        <div className="md:col-span-6 flex flex-col justify-between px-5 py-7 sm:px-9">
+          <div className="w-full max-w-[310px] mx-auto my-auto">
+            {/* Compact Brand Header */}
+            <div className="flex items-center justify-center gap-2 mb-5">
+              <div className="w-7 h-7 rounded-[7px] bg-gradient-to-br from-[#2B66FF] to-[#524EEE] text-white flex items-center justify-center shadow-[0_4px_12px_rgba(79,70,229,0.28)]">
+                <FlaskConical className="w-4 h-4" />
               </div>
-              <div className="text-[10px] text-[#8ea4bf] ml-3 mt-1 flex items-center justify-between">
-                <span>{activeTab === 'superadmin' ? 'Standard Master: Pharma@0712' : 'Standard test: Password@123'}</span>
-                <span className="font-mono text-slate-500">Min {currentPolicy.min_password_length || 8} characters</span>
-              </div>
+              <span className="text-[16px] font-bold text-[#030229] tracking-tight">
+                PharmaLabel
+              </span>
             </div>
 
-            {/* Checkbox Row (Matching Green Check in Screenshot) */}
-            <div className="pt-1">
-              <label className="flex items-center gap-2 cursor-pointer select-none">
-                <div
-                  onClick={() => setAgreeTerms(!agreeTerms)}
-                  className={`w-5 h-5 rounded-full flex items-center justify-center transition-all ${agreeTerms
-                    ? 'bg-emerald-500 text-white shadow-xs'
-                    : 'border-2 border-slate-300 hover:border-slate-400'
-                    }`}
-                >
-                  {agreeTerms && <Check className="w-3.5 h-3.5 stroke-[3]" />}
-                </div>
-                <span className="text-xs text-[#35527a] font-medium">
-                  I acknowledge <span className="font-bold text-[#0077ff] underline cursor-pointer">21 CFR Part 11</span> electronic audit terms
-                </span>
-              </label>
+            {/* Pill Toggle Switcher */}
+            <div className="bg-[#F1F2FA] p-1 rounded-[10px] grid grid-cols-2 mb-5">
+              <button
+                type="button"
+                onClick={() => handleTabChange('company')}
+                className={`py-2 px-3 rounded-[8px] text-[12px] font-semibold transition-all ${
+                  activeTab === 'company'
+                    ? 'bg-[#4E4CF3] text-white shadow-[0_4px_12px_rgba(78,76,243,0.28)]'
+                    : 'text-[#6E7191] hover:text-[#030229]'
+                }`}
+              >
+                Company User
+              </button>
+              <button
+                type="button"
+                onClick={() => handleTabChange('superadmin')}
+                className={`py-2 px-3 rounded-[8px] text-[12px] font-semibold transition-all ${
+                  activeTab === 'superadmin'
+                    ? 'bg-[#4E4CF3] text-white shadow-[0_4px_12px_rgba(78,76,243,0.28)]'
+                    : 'text-[#6E7191] hover:text-[#030229]'
+                }`}
+              >
+                SuperAdmin
+              </button>
             </div>
 
-            {/* Error Message */}
-            {errorMessage && (
-              <div className="p-3 rounded-2xl bg-rose-50 border border-rose-200 text-rose-600 text-xs flex items-start gap-2 animate-in fade-in">
-                <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" />
-                <span>{errorMessage}</span>
-              </div>
-            )}
+            <form onSubmit={handleLoginSubmit} className="space-y-3.5">
+              {/* Organization Select */}
+              {activeTab === 'company' && (
+                <div>
+                  <label className="block text-[11.5px] font-semibold text-[#030229] mb-1">
+                    Organization / Plant
+                  </label>
+                  <div className="relative flex items-center bg-white rounded-[8px] border border-slate-200 focus-within:border-[#4E4CF3] focus-within:ring-2 focus-within:ring-[#4E4CF3]/15 transition">
+                    <Building2 className="w-3.5 h-3.5 text-[#6E7191] ml-3 shrink-0" />
+                    <select
+                      value={selectedOrgId}
+                      onChange={(e) => handleOrgChange(e.target.value)}
+                      className="flex-1 bg-transparent px-2.5 py-2 text-[12px] text-[#030229] font-medium appearance-none focus:outline-none cursor-pointer truncate"
+                    >
+                      {organizations.map(org => (
+                        <option key={org.id} value={org.id}>
+                          {org.name} ({org.id})
+                        </option>
+                      ))}
+                    </select>
+                    <ChevronDown className="w-3.5 h-3.5 text-[#6E7191] mr-3 shrink-0 pointer-events-none" />
+                  </div>
 
-            {/* Lockout Warning (Strictly scoped to current email) */}
-            {activeLockout > 0 && (
-              <div className="p-3 rounded-2xl bg-amber-50 border border-amber-200 text-amber-700 text-xs flex items-center justify-between">
-                <div className="flex items-center gap-1.5">
-                  <Lock className="w-4 h-4 text-amber-600" />
-                  <span>Locked: {Math.floor(activeLockout / 60)}m {activeLockout % 60}s</span>
+                  {selectedOrg && (
+                    <div className="mt-1.5 flex items-center justify-between text-[10.5px] text-[#6E7191]">
+                      <span className="truncate max-w-[175px]">{selectedOrg.plantLocation}</span>
+                      <span
+                        className={`font-semibold px-2 py-0.5 rounded-full text-[9.5px] ${
+                          selectedOrg.licenseStatus === 'ACTIVE'
+                            ? 'bg-[#E7F6EC] text-[#2B9A58]'
+                            : selectedOrg.licenseStatus === 'WARNING'
+                            ? 'bg-[#FFF8E7] text-[#D97706]'
+                            : 'bg-[#FDECEC] text-[#D11A2A]'
+                        }`}
+                      >
+                        {selectedOrg.licenseStatus}
+                      </span>
+                    </div>
+                  )}
+
+                  {selectedOrg && (selectedOrg.licenseStatus === 'EXPIRED' || selectedOrg.licenseStatus === 'SUSPENDED') && (
+                    <div className="mt-2 p-2.5 rounded-[8px] bg-[#FDECEC] text-[#D11A2A] text-[11px] flex items-center gap-2 font-medium">
+                      <AlertTriangle className="w-3.5 h-3.5 shrink-0" />
+                      <span>Plant license is <strong>{selectedOrg.licenseStatus}</strong>. Contact SuperAdmin.</span>
+                    </div>
+                  )}
                 </div>
-                <button
-                  type="button"
-                  onClick={handleOverrideUnlock}
-                  className="px-2 py-0.5 rounded-full bg-amber-200 text-amber-900 text-[10px] font-bold hover:bg-amber-300 transition"
-                  title="21 CFR Part 11 Admin Override: Reset Database & Client Lockout"
-                >
-                  Override
-                </button>
-              </div>
-            )}
-
-            {/* Action Button (Vivid Blue to Cyan Gradient Pill from Screenshot) */}
-            <button
-              type="submit"
-              disabled={isSubmitting || activeLockout > 0}
-              className="w-full py-3.5 rounded-full text-white font-bold text-sm bg-gradient-to-r from-[#0055ff] via-[#0077ff] to-[#00d4ff] hover:opacity-95 shadow-lg shadow-blue-500/25 transition transform active:scale-[0.99] flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed mt-2"
-            >
-              {isSubmitting ? (
-                <>Verifying Credentials...</>
-              ) : (
-                <>
-                  Sign In
-                  <ArrowRight className="w-4 h-4" />
-                </>
               )}
-            </button>
-          </form>
 
+              {/* Email / Username */}
+              <div>
+                <label className="block text-[11.5px] font-semibold text-[#030229] mb-1">
+                  {activeTab === 'superadmin' ? 'SuperAdmin Email Id' : 'Email Id'}
+                </label>
+                <div className="relative flex items-center bg-white rounded-[8px] border border-slate-200 focus-within:border-[#4E4CF3] focus-within:ring-2 focus-within:ring-[#4E4CF3]/15 transition">
+                  <input
+                    type="text"
+                    required
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                    placeholder={activeTab === 'superadmin' ? 'superadmin@camelcomm.in' : 'Enter Email or Username'}
+                    className="flex-1 bg-transparent px-3.5 py-2 text-[12.5px] text-[#030229] font-medium placeholder:text-[#9CA3AF] focus:outline-none"
+                  />
+                  {email && (
+                    <button
+                      type="button"
+                      onClick={() => setEmail('')}
+                      className="pr-3 text-[#9CA3AF] hover:text-[#D11A2A] transition"
+                      aria-label="Clear email"
+                    >
+                      <X className="w-3.5 h-3.5" />
+                    </button>
+                  )}
+                </div>
+              </div>
+
+              {/* Password */}
+              <div>
+                <div className="flex items-center justify-between mb-1">
+                  <label className="block text-[11.5px] font-semibold text-[#030229]">Password</label>
+                  <button
+                    type="button"
+                    onClick={() => setShowForgotHelp(prev => !prev)}
+                    className="text-[10.5px] text-[#6E7191] hover:text-[#4E4CF3] underline underline-offset-2 transition"
+                  >
+                    Forgot Password?
+                  </button>
+                </div>
+                <div className="relative flex items-center bg-white rounded-[8px] border border-slate-200 focus-within:border-[#4E4CF3] focus-within:ring-2 focus-within:ring-[#4E4CF3]/15 transition">
+                  <input
+                    type={showPassword ? 'text' : 'password'}
+                    required
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                    placeholder="Enter Password"
+                    className="flex-1 bg-transparent px-3.5 py-2 text-[12.5px] text-[#030229] font-medium placeholder:text-[#9CA3AF] focus:outline-none"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowPassword(!showPassword)}
+                    className="pr-3 text-[#9CA3AF] hover:text-[#4E4CF3] transition shrink-0"
+                    aria-label="Toggle password visibility"
+                  >
+                    {showPassword ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
+                  </button>
+                </div>
+
+                {showForgotHelp && (
+                  <div className="mt-1.5 p-2 rounded-[8px] bg-[#EFEFFF] text-[#030229] text-[10.5px] leading-snug">
+                    Please contact your <strong className="text-[#4E4CF3]">Plant Administrator</strong> to trigger an SMTP password reset in User Hub.
+                  </div>
+                )}
+
+                {/* Compact Policy Checklist (matching reference checklist below Password) */}
+                <div className="mt-2 space-y-1 text-[10.5px] text-[#6E7191]">
+                  <div className={`flex items-center gap-1.5 ${meetsLengthCheck ? 'text-[#2B9A58] font-medium' : ''}`}>
+                    <Check className={`w-3 h-3 shrink-0 ${meetsLengthCheck ? 'text-[#2B9A58]' : 'text-[#9CA3AF]'}`} />
+                    <span>At least {minPassLen} characters required</span>
+                  </div>
+                  <div className="flex items-center gap-1.5">
+                    <Check className="w-3 h-3 shrink-0 text-[#9CA3AF]" />
+                    <span>Lockout enforced after {maxFailedAttempts} failed attempts</span>
+                  </div>
+                  <div className="flex items-center gap-1.5">
+                    <Check className={`w-3 h-3 shrink-0 ${agreeTerms ? 'text-[#2B9A58]' : 'text-[#9CA3AF]'}`} />
+                    <span>21 CFR Part 11 audit trail monitoring active</span>
+                  </div>
+                </div>
+              </div>
+
+              {/* Terms Checkbox */}
+              <div className="pt-0.5 flex items-center justify-between">
+                <label className="flex items-center gap-2 cursor-pointer select-none">
+                  <button
+                    type="button"
+                    onClick={() => setAgreeTerms(!agreeTerms)}
+                    className={`w-3.5 h-3.5 rounded flex items-center justify-center border transition ${
+                      agreeTerms
+                        ? 'bg-[#4E4CF3] border-[#4E4CF3] text-white'
+                        : 'border-slate-300 bg-white'
+                    }`}
+                  >
+                    {agreeTerms && <Check className="w-2.5 h-2.5 stroke-[3]" />}
+                  </button>
+                  <span className="text-[11px] text-[#6E7191]">
+                    Accept <span className="text-[#4E4CF3] font-semibold">21 CFR Part 11</span> audit terms
+                  </span>
+                </label>
+              </div>
+
+              {errorMessage && (
+                <div className="p-2.5 rounded-[8px] bg-[#FDECEC] text-[#D11A2A] text-[11px] flex items-start gap-2 font-medium animate-in fade-in">
+                  <AlertTriangle className="w-3.5 h-3.5 shrink-0 mt-0.5" />
+                  <span>{errorMessage}</span>
+                </div>
+              )}
+
+              {activeLockout > 0 && (
+                <div className="p-2.5 rounded-[8px] bg-[#FFF8E7] text-[#D97706] text-[11px] flex items-center justify-between">
+                  <div className="flex items-center gap-1.5 font-semibold">
+                    <Lock className="w-3.5 h-3.5" />
+                    <span>Locked: {Math.floor(activeLockout / 60)}m {activeLockout % 60}s</span>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={handleOverrideUnlock}
+                    className="px-2.5 py-0.5 rounded-full bg-white text-[#D97706] text-[10px] font-bold shadow-2xs hover:bg-amber-100 transition"
+                  >
+                    Override
+                  </button>
+                </div>
+              )}
+
+              {/* Primary Indigo CTA Button */}
+              <button
+                type="submit"
+                disabled={isSubmitting || activeLockout > 0}
+                className="w-full py-2.5 rounded-[8px] text-white font-semibold text-[12.5px] bg-[#4E4CF3] hover:bg-[#3F3DE0] transition flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed shadow-[0_6px_16px_rgba(78,76,243,0.22)]"
+              >
+                {isSubmitting ? 'Verifying Credentials...' : activeTab === 'superadmin' ? 'Sign In to Master Console' : 'Sign In'}
+              </button>
+            </form>
+
+            {/* Bottom Divider & Compliance Strip (mirroring reference image's bottom 3 tiles) */}
+            <div className="mt-4">
+              <div className="relative flex items-center justify-center my-3.5">
+                <div className="border-t border-slate-200/80 w-full" />
+                <span className="bg-white px-2.5 text-[10px] font-semibold text-[#9CA3AF] uppercase tracking-wider shrink-0">
+                  Validated
+                </span>
+                <div className="border-t border-slate-200/80 w-full" />
+              </div>
+
+              <div className="grid grid-cols-3 gap-2">
+                <div className="border border-slate-200/90 rounded-[8px] py-2 px-1 flex items-center justify-center gap-1 text-[10.5px] font-semibold text-[#030229] bg-white">
+                  <ShieldCheck className="w-3.5 h-3.5 text-[#4E4CF3] shrink-0" />
+                  <span>Part 11</span>
+                </div>
+                <div className="border border-slate-200/90 rounded-[8px] py-2 px-1 flex items-center justify-center gap-1 text-[10.5px] font-semibold text-[#030229] bg-white">
+                  <Barcode className="w-3.5 h-3.5 text-[#2B9A58] shrink-0" />
+                  <span>GS1</span>
+                </div>
+                <div className="border border-slate-200/90 rounded-[8px] py-2 px-1 flex items-center justify-center gap-1 text-[10.5px] font-semibold text-[#030229] bg-white">
+                  <FileCheck2 className="w-3.5 h-3.5 text-[#3A7AFE] shrink-0" />
+                  <span>ALCOA+</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div className="text-center text-[10px] text-[#9CA3AF] mt-5 leading-relaxed">
+            By signing in you agree to follow facility{' '}
+            <span className="text-[#030229] font-semibold">21 CFR Part 11</span> &amp;{' '}
+            <span className="text-[#030229] font-semibold">GxP Audit Policy</span>.
+          </div>
         </div>
       </div>
-
-      {/* Footer Info */}
-      <footer className="mt-6 text-center text-xs text-[#6e89ab]">
-        PharmaLabel Pro · GxP Compliant Serialization Platform · Powered by Camel Communication
-      </footer>
     </div>
   );
 };

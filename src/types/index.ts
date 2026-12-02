@@ -1,6 +1,6 @@
 export type Role = 'SuperAdmin' | 'Admin' | 'Supervisor' | 'Operator';
 
-export type Permission = 
+export type Permission =
   | 'print_labels'
   | 'reprint_labels'
   | 'create_batch'
@@ -95,6 +95,14 @@ export interface Drum {
   damagedReason?: string;
   damagedAt?: string;
   damagedDisposition?: string;
+  pendingRequestType?: 'REPRINT' | 'DAMAGE' | null;
+  pendingRequestReason?: string | null;
+  pendingDisposition?: string | null;
+  pendingRequestedBy?: string | null;
+  pendingRequestedAt?: string | null;
+  reprintApproved?: boolean;
+  reprintApprovedBy?: string | null;
+  reprintApprovedAt?: string | null;
 }
 
 export type BatchStatus = 'Pending' | 'In Progress' | 'Completed' | 'Cancelled';
@@ -190,6 +198,7 @@ export interface LabelSnapshot {
   storageConditions: string;
   cautionText: string;
   companyName: string;
+  companyLogoUrl?: string;
   mfgLicenseNumber: string;
   templateRevision: string;
   dimension: LabelDimension;

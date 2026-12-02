@@ -6,6 +6,7 @@ import {
   Download, FileSpreadsheet, Building, Layers, Tags, Eye, EyeOff,
   Trash2
 } from 'lucide-react';
+import { PageHeader, Card, PrimaryBtn, SecondaryBtn } from '../components/ui';
 
 type HubTab = 'users' | 'roles' | 'security' | 'smtp';
 
@@ -681,141 +682,130 @@ export const UserSecurityHubPage: React.FC = () => {
   return (
     <div className="space-y-6">
       {/* Page Title & Breadcrumbs */}
-      <div className="flex items-center justify-between">
-        <div>
-          <h1 className="text-2xl font-black text-slate-900 tracking-tight flex items-center gap-2.5">
-            <Shield className="w-7 h-7 text-[#0088ff]" />
-            Users & Role-Based Access Control (RBAC) Hub
-          </h1>
-          <p className="text-xs text-slate-500 font-medium mt-1">
-            Compliant with US FDA 21 CFR Part 11 §11.10(d) Authority Checks & §11.200 Electronic Signatures
-          </p>
-        </div>
-        <div className="flex items-center gap-2">
-          <span className="text-[11px] font-bold px-3 py-1 rounded-full bg-blue-50 text-blue-700 border border-blue-200">
-            {currentOrganization?.name || 'Plant Site'}
-          </span>
-        </div>
-      </div>
+      <PageHeader
+        title="Users & Role-Based Access Control (RBAC) Hub"
+        subtitle="Compliant with US FDA 21 CFR Part 11 §11.10(d) Authority Checks & §11.200 Electronic Signatures"
+        badge={{ label: currentOrganization?.name || 'Plant Site', color: 'purple' }}
+      />
 
       {/* Notifications / Alerts */}
       {successMessage && (
-        <div className="p-3.5 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-semibold flex items-center gap-2 animate-in fade-in">
-          <Check className="w-4 h-4 text-emerald-600 shrink-0" />
+        <div className="p-4 rounded-[14px] bg-[#E7F6EC] text-[#2B9A58] text-xs font-semibold flex items-center gap-2.5 animate-in fade-in">
+          <Check className="w-4 h-4 shrink-0" />
           <span>{successMessage}</span>
         </div>
       )}
       {errorMessage && (
-        <div className="p-3.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-800 text-xs font-semibold flex items-center gap-2 animate-in fade-in">
-          <AlertTriangle className="w-4 h-4 text-rose-600 shrink-0" />
+        <div className="p-4 rounded-[14px] bg-[#FDECEC] text-[#D11A2A] text-xs font-semibold flex items-center gap-2.5 animate-in fade-in">
+          <AlertTriangle className="w-4 h-4 shrink-0" />
           <span>{errorMessage}</span>
         </div>
       )}
 
-      {/* Main Container with 4 Tab Header (Matching Screenshots) */}
-      <div className="bg-white rounded-2xl border border-slate-200/90 shadow-xs overflow-hidden">
-        {/* Sleek Tab Navigation Header */}
-        <div className="flex border-b border-slate-200 bg-slate-50/70 px-4 pt-3 gap-2">
-          <button
-            type="button"
-            onClick={() => setActiveTab('users')}
-            className={`flex items-center gap-2 px-5 py-2.5 text-xs font-bold rounded-t-lg transition border-t border-l border-r ${activeTab === 'users'
-                ? 'bg-white text-[#0d3b75] border-slate-200 border-b-white -mb-px shadow-xs'
-                : 'bg-transparent text-slate-500 border-transparent hover:text-slate-800'
+      {/* Main Container with 4 Pill Tab Header */}
+      <Card noPad className="overflow-hidden">
+        {/* Base SaaS Segmented Tab Header */}
+        <div className="px-6 pt-5 pb-4 border-b border-slate-100 flex flex-wrap items-center justify-between gap-3">
+          <div className="inline-flex bg-[#F7F7F8] p-1 rounded-[12px] gap-1 flex-wrap">
+            <button
+              type="button"
+              onClick={() => setActiveTab('users')}
+              className={`flex items-center gap-2 px-4 py-2 text-[13px] font-semibold rounded-[10px] transition ${
+                activeTab === 'users'
+                  ? 'bg-white text-[#030229] shadow-[0_2px_8px_rgba(11,16,38,0.06)]'
+                  : 'text-[#6E7191] hover:text-[#030229]'
               }`}
-          >
-            <Users className="w-4 h-4 text-[#0088ff]" />
-            User Management
-          </button>
+            >
+              <Users className={`w-4 h-4 ${activeTab === 'users' ? 'text-[#605BFF]' : ''}`} />
+              User Management
+            </button>
 
-          <button
-            type="button"
-            onClick={() => setActiveTab('roles')}
-            className={`flex items-center gap-2 px-5 py-2.5 text-xs font-bold rounded-t-lg transition border-t border-l border-r ${activeTab === 'roles'
-                ? 'bg-white text-[#0d3b75] border-slate-200 border-b-white -mb-px shadow-xs'
-                : 'bg-transparent text-slate-500 border-transparent hover:text-slate-800'
+            <button
+              type="button"
+              onClick={() => setActiveTab('roles')}
+              className={`flex items-center gap-2 px-4 py-2 text-[13px] font-semibold rounded-[10px] transition ${
+                activeTab === 'roles'
+                  ? 'bg-white text-[#030229] shadow-[0_2px_8px_rgba(11,16,38,0.06)]'
+                  : 'text-[#6E7191] hover:text-[#030229]'
               }`}
-          >
-            <Shield className="w-4 h-4 text-[#0088ff]" />
-            Role Permissions
-          </button>
+            >
+              <Shield className={`w-4 h-4 ${activeTab === 'roles' ? 'text-[#605BFF]' : ''}`} />
+              Role Permissions
+            </button>
 
-          <button
-            type="button"
-            onClick={() => setActiveTab('security')}
-            className={`flex items-center gap-2 px-5 py-2.5 text-xs font-bold rounded-t-lg transition border-t border-l border-r ${activeTab === 'security'
-                ? 'bg-white text-[#0d3b75] border-slate-200 border-b-white -mb-px shadow-xs'
-                : 'bg-transparent text-slate-500 border-transparent hover:text-slate-800'
+            <button
+              type="button"
+              onClick={() => setActiveTab('security')}
+              className={`flex items-center gap-2 px-4 py-2 text-[13px] font-semibold rounded-[10px] transition ${
+                activeTab === 'security'
+                  ? 'bg-white text-[#030229] shadow-[0_2px_8px_rgba(11,16,38,0.06)]'
+                  : 'text-[#6E7191] hover:text-[#030229]'
               }`}
-          >
-            <KeyRound className="w-4 h-4 text-[#0088ff]" />
-            Security Policy
-          </button>
+            >
+              <KeyRound className={`w-4 h-4 ${activeTab === 'security' ? 'text-[#605BFF]' : ''}`} />
+              Security Policy
+            </button>
 
-          <button
-            type="button"
-            onClick={() => setActiveTab('smtp')}
-            className={`flex items-center gap-2 px-5 py-2.5 text-xs font-bold rounded-t-lg transition border-t border-l border-r ${activeTab === 'smtp'
-                ? 'bg-white text-[#0d3b75] border-slate-200 border-b-white -mb-px shadow-xs'
-                : 'bg-transparent text-slate-500 border-transparent hover:text-slate-800'
+            <button
+              type="button"
+              onClick={() => setActiveTab('smtp')}
+              className={`flex items-center gap-2 px-4 py-2 text-[13px] font-semibold rounded-[10px] transition ${
+                activeTab === 'smtp'
+                  ? 'bg-white text-[#030229] shadow-[0_2px_8px_rgba(11,16,38,0.06)]'
+                  : 'text-[#6E7191] hover:text-[#030229]'
               }`}
-          >
-            <Mail className="w-4 h-4 text-[#0088ff]" />
-            E-Mail / SMTP
-          </button>
+            >
+              <Mail className={`w-4 h-4 ${activeTab === 'smtp' ? 'text-[#605BFF]' : ''}`} />
+              E-Mail / SMTP
+            </button>
+          </div>
         </div>
 
         {/* ================================================================== */}
-        {/* TAB 1: ROLE PERMISSIONS (Matching Screenshot 1)                    */}
+        {/* TAB 1: ROLE PERMISSIONS                                            */}
         {/* ================================================================== */}
         {activeTab === 'roles' && (
           <div className="p-6 space-y-5">
-            <div className="flex items-center justify-between">
-              <p className="text-xs text-slate-600 font-medium">
+            <div className="flex items-center justify-between flex-wrap gap-3">
+              <p className="text-[13px] text-[#6E7191] font-medium">
                 Define which actions each role is allowed to perform.
               </p>
               <div className="flex items-center gap-2.5">
-                <button
+                <SecondaryBtn
                   type="button"
                   onClick={() => setShowAdvanceModal(true)}
-                  className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-indigo-50 border border-indigo-200 text-indigo-700 hover:bg-indigo-100 text-xs font-bold shadow-xs transition"
+                  className="!bg-[#EFEFFF] !text-[#605BFF] hover:!bg-[#605BFF]/15"
+                  icon={<Shield className="w-3.5 h-3.5 text-[#605BFF]" />}
                 >
-                  <Shield className="w-3.5 h-3.5 text-indigo-600" />
                   Advance Permissions
-                </button>
-                <button
+                </SecondaryBtn>
+                <SecondaryBtn
                   type="button"
                   onClick={() => setShowAddRoleModal(true)}
-                  className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-blue-50 border border-blue-200 text-blue-700 hover:bg-blue-100 text-xs font-bold shadow-xs transition"
+                  icon={<Plus className="w-3.5 h-3.5 text-[#605BFF]" />}
                 >
-                  <Plus className="w-3.5 h-3.5 text-blue-600" />
                   Add New Role
-                </button>
+                </SecondaryBtn>
               </div>
             </div>
 
             {/* Matrix Table */}
-            <div className="border border-slate-200 rounded-xl overflow-hidden shadow-xs">
+            <div className="border border-slate-100 rounded-[14px] overflow-hidden">
               <table className="w-full text-left border-collapse text-xs">
                 <thead>
-                  <tr className="bg-[#0b2b52] text-white">
-                    <th className="py-2.5 px-4 font-bold border-r border-[#1a3d69] w-1/3">
+                  <tr className="bg-[#F7F7FB] text-[#6E7191] border-b border-slate-100">
+                    <th className="py-3.5 px-5 font-semibold w-1/3">
                       Permission
                     </th>
                     {roles.map(r => (
                       <th
                         key={r.name}
-                        className={`py-2.5 px-4 text-center font-bold border-r border-[#1a3d69] last:border-r-0 ${r.name === 'Admin'
-                            ? 'bg-[#0b2b52]'
-                            : r.name === 'Supervisor'
-                              ? 'bg-[#1b508c]'
-                              : 'bg-[#2b6ba8]'
-                          }`}
+                        className="py-3.5 px-4 text-center font-bold text-[#030229]"
                       >
-                        <div className="flex items-center justify-center gap-1">
+                        <div className="flex items-center justify-center gap-1.5">
                           <span>{r.name}</span>
                           {r.is_custom && (
-                            <span className="text-[9px] px-1.5 py-0.2 rounded bg-amber-400 text-amber-950 font-black">
+                            <span className="text-[9.5px] px-2 py-0.5 rounded-full bg-[#FFF8E7] text-[#D97706] font-bold">
                               Custom
                             </span>
                           )}
@@ -828,9 +818,9 @@ export const UserSecurityHubPage: React.FC = () => {
                   {permissionCategories.map(cat => (
                     <React.Fragment key={cat.name}>
                       {/* Category Header Row */}
-                      <tr className="bg-[#e9f2fa] border-t border-b border-slate-200 text-[#0d3b75] font-bold">
-                        <td colSpan={roles.length + 1} className="py-2 px-4 flex items-center gap-2">
-                          <cat.icon className="w-3.5 h-3.5 text-[#0088ff]" />
+                      <tr className="bg-[#F4F3FF] text-[#605BFF] font-bold">
+                        <td colSpan={roles.length + 1} className="py-2.5 px-5 flex items-center gap-2">
+                          <cat.icon className="w-3.5 h-3.5 text-[#605BFF]" />
                           <span>{cat.name}</span>
                         </td>
                       </tr>
@@ -839,9 +829,9 @@ export const UserSecurityHubPage: React.FC = () => {
                       {cat.items.map(item => (
                         <tr
                           key={item.key}
-                          className="border-b border-slate-100 hover:bg-slate-50/80 transition"
+                          className="border-b border-slate-100/80 hover:bg-[#F7F7FB]/80 transition"
                         >
-                          <td className="py-2.5 px-6 font-medium text-slate-700">
+                          <td className="py-3 px-6 font-medium text-[#030229]">
                             {item.label}
                           </td>
                           {roles.map(r => {
@@ -849,14 +839,14 @@ export const UserSecurityHubPage: React.FC = () => {
                             return (
                               <td
                                 key={`${r.name}-${item.key}`}
-                                className="py-2.5 px-4 text-center border-l border-slate-100"
+                                className="py-3 px-4 text-center border-l border-slate-100/60"
                               >
                                 <button
                                   type="button"
                                   onClick={() => togglePermission(r.name, item.key)}
-                                  className={`w-4 h-4 rounded-xs border flex items-center justify-center mx-auto transition ${isChecked
-                                      ? 'bg-slate-900 border-slate-900 text-white'
-                                      : 'border-slate-300 hover:border-slate-400 bg-white'
+                                  className={`w-5 h-5 rounded-[6px] border flex items-center justify-center mx-auto transition ${isChecked
+                                      ? 'bg-[#605BFF] border-[#605BFF] text-white'
+                                      : 'border-slate-300 hover:border-[#605BFF] bg-white'
                                     }`}
                                 >
                                   {isChecked && <Check className="w-3 h-3 stroke-[3]" />}
@@ -878,33 +868,23 @@ export const UserSecurityHubPage: React.FC = () => {
                 type="button"
                 onClick={handleSavePermissionMatrix}
                 disabled={loading}
-                className="flex items-center gap-2 px-5 py-2.5 rounded-lg bg-[#27783d] hover:bg-[#1f6331] text-white text-xs font-bold shadow-xs transition"
+                className="flex items-center gap-2 px-5 py-2.5 rounded-[10px] bg-[#2B9A58] hover:bg-[#238249] text-white text-[13px] font-semibold transition active:scale-[0.98]"
               >
                 <Save className="w-4 h-4" />
                 Save Permission Matrix
-              </button>
-
-              <button
-                type="button"
-                onClick={handleResetToDefaults}
-                disabled={loading}
-                className="flex items-center gap-2 px-5 py-2.5 rounded-lg bg-[#1a4473] hover:bg-[#123358] text-white text-xs font-bold shadow-xs transition"
-              >
-                <RotateCcw className="w-3.5 h-3.5" />
-                Reset to Defaults
               </button>
             </div>
           </div>
         )}
 
         {/* ================================================================== */}
-        {/* TAB 2: USER MANAGEMENT (Matching Screenshot 2)                     */}
+        {/* TAB 2: USER MANAGEMENT                                             */}
         {/* ================================================================== */}
         {activeTab === 'users' && (
-          <div className="p-6 space-y-4">
+          <div className="p-6 space-y-5">
             {/* Action Bar */}
-            <div className="flex items-center gap-2">
-              <button
+            <div className="flex items-center gap-2.5 flex-wrap">
+              <PrimaryBtn
                 type="button"
                 onClick={() => {
                   setNewUserForm({
@@ -919,27 +899,26 @@ export const UserSecurityHubPage: React.FC = () => {
                   setCreatedCredentials(null);
                   setShowAddUserModal(true);
                 }}
-                className="flex items-center gap-1.5 px-4 py-2 rounded-lg bg-[#0b2b52] hover:bg-[#081e39] text-white text-xs font-bold shadow-xs transition"
+                icon={<Plus className="w-4 h-4" />}
               >
-                <Plus className="w-3.5 h-3.5" />
                 Add User
-              </button>
+              </PrimaryBtn>
 
-              <button
+              <SecondaryBtn
                 type="button"
                 onClick={handleOpenEditUser}
                 disabled={!selectedUserId}
-                className="flex items-center gap-1.5 px-4 py-2 rounded-lg bg-white border border-slate-300 text-slate-700 hover:bg-slate-50 text-xs font-bold shadow-xs transition disabled:opacity-40"
+                className="disabled:opacity-40"
+                icon={<Edit3 className="w-3.5 h-3.5 text-[#6E7191]" />}
               >
-                <Edit3 className="w-3.5 h-3.5 text-slate-500" />
                 Edit
-              </button>
+              </SecondaryBtn>
 
               <button
                 type="button"
                 onClick={handleOpenResetPassword}
                 disabled={!selectedUserId}
-                className="flex items-center gap-1.5 px-4 py-2 rounded-lg bg-[#f07b1a] hover:bg-[#d9670d] text-white text-xs font-bold shadow-xs transition disabled:opacity-40"
+                className="flex items-center gap-1.5 px-4 py-2.5 rounded-[10px] bg-[#FFF8E7] hover:bg-[#D97706] text-[#D97706] hover:text-white text-[13px] font-semibold transition disabled:opacity-40"
               >
                 <KeyRound className="w-3.5 h-3.5" />
                 Reset Password
@@ -949,44 +928,43 @@ export const UserSecurityHubPage: React.FC = () => {
                 type="button"
                 onClick={() => handleOpenDeleteUser()}
                 disabled={!selectedUserId}
-                className="flex items-center gap-1.5 px-4 py-2 rounded-lg bg-rose-50 border border-rose-200 text-rose-700 hover:bg-rose-100 text-xs font-bold shadow-xs transition disabled:opacity-40"
+                className="flex items-center gap-1.5 px-4 py-2.5 rounded-[10px] bg-[#FDECEC] hover:bg-[#D11A2A] text-[#D11A2A] hover:text-white text-[13px] font-semibold transition disabled:opacity-40"
               >
-                <Trash2 className="w-3.5 h-3.5 text-rose-600" />
+                <Trash2 className="w-3.5 h-3.5" />
                 Delete User
               </button>
 
-              <button
+              <SecondaryBtn
                 type="button"
                 onClick={fetchAllData}
-                className="flex items-center gap-1.5 px-4 py-2 rounded-lg bg-white border border-slate-300 text-slate-700 hover:bg-slate-50 text-xs font-bold shadow-xs transition"
+                icon={<RefreshCw className="w-3.5 h-3.5 text-[#6E7191]" />}
               >
-                <RefreshCw className="w-3.5 h-3.5 text-slate-500" />
                 Refresh
-              </button>
+              </SecondaryBtn>
             </div>
 
             {/* Table */}
-            <div className="border border-slate-200 rounded-xl overflow-hidden shadow-xs">
-              <table className="w-full text-left border-collapse text-xs">
+            <div className="border border-slate-100 rounded-[14px] overflow-x-auto">
+              <table className="w-full text-left border-collapse text-[12.5px]">
                 <thead>
-                  <tr className="bg-[#0b2b52] text-white">
-                    <th className="py-2.5 px-3 font-bold border-r border-[#1a3d69] text-center w-12">ID</th>
-                    <th className="py-2.5 px-3 font-bold border-r border-[#1a3d69]">Username</th>
-                    <th className="py-2.5 px-3 font-bold border-r border-[#1a3d69]">Full Name</th>
-                    <th className="py-2.5 px-3 font-bold border-r border-[#1a3d69]">Department</th>
-                    <th className="py-2.5 px-3 font-bold border-r border-[#1a3d69]">Role</th>
-                    <th className="py-2.5 px-3 font-bold border-r border-[#1a3d69]">E-Mail</th>
-                    <th className="py-2.5 px-3 font-bold border-r border-[#1a3d69] text-center">Password</th>
-                    <th className="py-2.5 px-3 font-bold border-r border-[#1a3d69] text-center">Status</th>
-                    <th className="py-2.5 px-3 font-bold border-r border-[#1a3d69] text-center">Created</th>
-                    <th className="py-2.5 px-3 font-bold text-center w-16">Action</th>
+                  <tr className="bg-[#F7F7FB] text-[#6E7191] text-[11.5px] font-semibold border-b border-slate-100">
+                    <th className="py-3.5 px-3.5 text-center w-12">ID</th>
+                    <th className="py-3.5 px-3.5">Username</th>
+                    <th className="py-3.5 px-3.5">Full Name</th>
+                    <th className="py-3.5 px-3.5">Department</th>
+                    <th className="py-3.5 px-3.5">Role</th>
+                    <th className="py-3.5 px-3.5">E-Mail</th>
+                    <th className="py-3.5 px-3.5 text-center">Password</th>
+                    <th className="py-3.5 px-3.5 text-center">Status</th>
+                    <th className="py-3.5 px-3.5 text-center">Created</th>
+                    <th className="py-3.5 px-3.5 text-center w-16">Action</th>
                   </tr>
                 </thead>
                 <tbody>
                   {usersList.length === 0 ? (
                     <tr>
-                      <td colSpan={10} className="py-8 text-center text-slate-400 font-medium">
-                        No users configured for this facility. Click <strong>+ Add User</strong> to provision credentials.
+                      <td colSpan={10} className="py-10 text-center text-[#9CA3AF] font-medium">
+                        No users configured for this facility. Click <strong className="text-[#030229]">Add User</strong> to provision credentials.
                       </td>
                     </tr>
                   ) : (
@@ -996,49 +974,52 @@ export const UserSecurityHubPage: React.FC = () => {
                         <tr
                           key={u.id}
                           onClick={() => setSelectedUserId(u.id)}
-                          className={`border-b border-slate-100 cursor-pointer transition select-none ${isSelected ? 'bg-blue-50/90 font-semibold' : 'hover:bg-slate-50/70'
-                            }`}
+                          className={`border-b border-slate-100/80 cursor-pointer transition select-none ${
+                            isSelected ? 'bg-[#F4F3FF]' : 'hover:bg-[#F7F7FB]/80'
+                          }`}
                         >
-                          <td className="py-2.5 px-3 text-center text-slate-500 border-r border-slate-100">
+                          <td className="py-3 px-3.5 text-center text-[#6E7191] font-mono">
                             {idx + 1}
                           </td>
-                          <td className="py-2.5 px-3 font-mono font-bold text-[#0d3b75] border-r border-slate-100">
+                          <td className={`py-3 px-3.5 font-mono font-bold ${isSelected ? 'text-[#605BFF]' : 'text-[#030229]'}`}>
                             {u.username}
                           </td>
-                          <td className="py-2.5 px-3 text-slate-800 border-r border-slate-100">
+                          <td className="py-3 px-3.5 font-medium text-[#030229]">
                             {u.name}
                           </td>
-                          <td className="py-2.5 px-3 text-slate-600 border-r border-slate-100">
+                          <td className="py-3 px-3.5 text-[#6E7191]">
                             {u.department || 'None'}
                           </td>
-                          <td className="py-2.5 px-3 border-r border-slate-100">
-                            <span className="font-semibold text-slate-700">{u.role}</span>
+                          <td className="py-3 px-3.5">
+                            <span className="font-semibold px-2.5 py-0.5 rounded-full bg-[#EFEFFF] text-[#605BFF] text-[11px]">
+                              {u.role}
+                            </span>
                           </td>
-                          <td className="py-2.5 px-3 text-slate-600 border-r border-slate-100 font-mono text-[11px]">
+                          <td className="py-3 px-3.5 text-[#6E7191] font-mono text-[11.5px]">
                             {u.email}
                           </td>
-                          <td className="py-2.5 px-3 text-center border-r border-slate-100">
-                            <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-bold bg-slate-900 text-white">
+                          <td className="py-3 px-3.5 text-center">
+                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10.5px] font-bold bg-[#030229] text-white">
                               <Check className="w-2.5 h-2.5 stroke-[3]" /> OK
                             </span>
                           </td>
-                          <td className="py-2.5 px-3 text-center border-r border-slate-100">
-                            <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${u.status === 'ACTIVE'
-                                ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
-                                : 'bg-rose-50 text-rose-700 border border-rose-200'
+                          <td className="py-3 px-3.5 text-center">
+                            <span className={`px-2.5 py-1 rounded-full text-[11px] font-semibold ${u.status === 'ACTIVE'
+                                ? 'bg-[#E7F6EC] text-[#2B9A58]'
+                                : 'bg-[#FDECEC] text-[#D11A2A]'
                               }`}>
                               {u.status === 'ACTIVE' ? 'Active' : u.status}
                             </span>
                           </td>
-                          <td className="py-2.5 px-3 text-center font-mono text-[11px] text-slate-500 border-r border-slate-100">
+                          <td className="py-3 px-3.5 text-center font-mono text-[11px] text-[#6E7191]">
                             {u.created_at ? u.created_at.replace('T', ' ').substring(0, 19) : '—'}
                           </td>
-                          <td className="py-2.5 px-2 text-center" onClick={(e) => e.stopPropagation()}>
+                          <td className="py-3 px-2.5 text-center" onClick={(e) => e.stopPropagation()}>
                             <button
                               type="button"
                               onClick={() => handleOpenDeleteUser(u)}
                               title={`Delete ${u.username}`}
-                              className="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition inline-flex items-center justify-center"
+                              className="p-2 rounded-[8px] text-[#9CA3AF] hover:text-[#D11A2A] hover:bg-[#FDECEC] transition inline-flex items-center justify-center"
                             >
                               <Trash2 className="w-3.5 h-3.5" />
                             </button>
@@ -1054,68 +1035,68 @@ export const UserSecurityHubPage: React.FC = () => {
         )}
 
         {/* ================================================================== */}
-        {/* TAB 3: SECURITY POLICY (Matching Screenshot 3)                     */}
+        {/* TAB 3: SECURITY POLICY                                             */}
         {/* ================================================================== */}
         {activeTab === 'security' && (
           <div className="p-6 space-y-6">
             <div>
-              <h2 className="text-sm font-bold text-[#0d3b75]">
-                Password Policy & Account Lockout
+              <h2 className="text-[16px] font-bold text-[#030229]">
+                Password Policy &amp; Account Lockout
               </h2>
-              <p className="text-xs text-slate-500 mt-0.5">
-                Standard US FDA 21 CFR Part 11 §11.200 & §11.300 Electronic Signature Security Controls
+              <p className="text-[12.5px] text-[#6E7191] mt-1">
+                Standard US FDA 21 CFR Part 11 §11.200 &amp; §11.300 Electronic Signature Security Controls
               </p>
             </div>
 
             {/* Policy Parameters Box */}
-            <div className="border border-slate-200 rounded-xl p-5 bg-white space-y-3.5 max-w-3xl">
+            <div className="rounded-[16px] p-5 bg-[#F7F7FB] space-y-3.5 max-w-3xl">
               {/* Max Failed Attempts */}
-              <div className="flex items-center justify-between text-xs">
-                <span className="font-semibold text-slate-700">Max Failed Login Attempts</span>
+              <div className="flex items-center justify-between text-[13px]">
+                <span className="font-semibold text-[#030229]">Max Failed Login Attempts</span>
                 <input
                   type="number"
                   min={3}
                   max={10}
                   value={securityPolicy.max_failed_attempts}
                   onChange={(e) => setSecurityPolicy({ ...securityPolicy, max_failed_attempts: parseInt(e.target.value) || 5 })}
-                  className="w-20 px-3 py-1.5 border border-slate-300 rounded text-right font-mono font-bold text-[#0d3b75] focus:outline-blue-500"
+                  className="w-24 px-3 py-1.5 bg-white border border-transparent rounded-[10px] text-right font-mono font-bold text-[#605BFF] focus:outline-none focus:border-[#605BFF]/40"
                 />
               </div>
 
               {/* Account Lockout Duration */}
-              <div className="flex items-center justify-between text-xs border-t border-slate-100 pt-3">
-                <span className="font-semibold text-slate-700">Account Lockout Duration (min)</span>
+              <div className="flex items-center justify-between text-[13px] border-t border-slate-200/70 pt-3.5">
+                <span className="font-semibold text-[#030229]">Account Lockout Duration (min)</span>
                 <input
                   type="number"
                   min={5}
                   max={120}
                   value={securityPolicy.lockout_duration_min}
                   onChange={(e) => setSecurityPolicy({ ...securityPolicy, lockout_duration_min: parseInt(e.target.value) || 15 })}
-                  className="w-20 px-3 py-1.5 border border-slate-300 rounded text-right font-mono font-bold text-[#0d3b75] focus:outline-blue-500"
+                  className="w-24 px-3 py-1.5 bg-white border border-transparent rounded-[10px] text-right font-mono font-bold text-[#605BFF] focus:outline-none focus:border-[#605BFF]/40"
                 />
               </div>
 
               {/* Minimum Password Length */}
-              <div className="flex items-center justify-between text-xs border-t border-slate-100 pt-3">
-                <span className="font-semibold text-slate-700">Minimum Password Length</span>
+              <div className="flex items-center justify-between text-[13px] border-t border-slate-200/70 pt-3.5">
+                <span className="font-semibold text-[#030229]">Minimum Password Length</span>
                 <input
                   type="number"
                   min={6}
                   max={32}
                   value={securityPolicy.min_password_length}
                   onChange={(e) => setSecurityPolicy({ ...securityPolicy, min_password_length: parseInt(e.target.value) || 8 })}
-                  className="w-20 px-3 py-1.5 border border-slate-300 rounded text-right font-mono font-bold text-[#0d3b75] focus:outline-blue-500"
+                  className="w-24 px-3 py-1.5 bg-white border border-transparent rounded-[10px] text-right font-mono font-bold text-[#605BFF] focus:outline-none focus:border-[#605BFF]/40"
                 />
               </div>
 
               {/* Require Uppercase */}
-              <div className="flex items-center justify-between text-xs border-t border-slate-100 pt-3">
-                <span className="font-semibold text-slate-700">Require Uppercase Letter</span>
+              <div className="flex items-center justify-between text-[13px] border-t border-slate-200/70 pt-3.5">
+                <span className="font-semibold text-[#030229]">Require Uppercase Letter</span>
                 <button
                   type="button"
                   onClick={() => setSecurityPolicy({ ...securityPolicy, require_uppercase: !securityPolicy.require_uppercase })}
-                  className={`w-4 h-4 rounded-xs border flex items-center justify-center transition ${securityPolicy.require_uppercase
-                      ? 'bg-slate-900 border-slate-900 text-white'
+                  className={`w-5 h-5 rounded-[6px] border flex items-center justify-center transition ${securityPolicy.require_uppercase
+                      ? 'bg-[#605BFF] border-[#605BFF] text-white'
                       : 'border-slate-300 bg-white'
                     }`}
                 >
@@ -1124,13 +1105,13 @@ export const UserSecurityHubPage: React.FC = () => {
               </div>
 
               {/* Require Numeric Digit */}
-              <div className="flex items-center justify-between text-xs border-t border-slate-100 pt-3">
-                <span className="font-semibold text-slate-700">Require Numeric Digit</span>
+              <div className="flex items-center justify-between text-[13px] border-t border-slate-200/70 pt-3.5">
+                <span className="font-semibold text-[#030229]">Require Numeric Digit</span>
                 <button
                   type="button"
                   onClick={() => setSecurityPolicy({ ...securityPolicy, require_numeric: !securityPolicy.require_numeric })}
-                  className={`w-4 h-4 rounded-xs border flex items-center justify-center transition ${securityPolicy.require_numeric
-                      ? 'bg-slate-900 border-slate-900 text-white'
+                  className={`w-5 h-5 rounded-[6px] border flex items-center justify-center transition ${securityPolicy.require_numeric
+                      ? 'bg-[#605BFF] border-[#605BFF] text-white'
                       : 'border-slate-300 bg-white'
                     }`}
                 >
@@ -1139,13 +1120,13 @@ export const UserSecurityHubPage: React.FC = () => {
               </div>
 
               {/* Require Special Character */}
-              <div className="flex items-center justify-between text-xs border-t border-slate-100 pt-3">
-                <span className="font-semibold text-slate-700">Require Special Character</span>
+              <div className="flex items-center justify-between text-[13px] border-t border-slate-200/70 pt-3.5">
+                <span className="font-semibold text-[#030229]">Require Special Character</span>
                 <button
                   type="button"
                   onClick={() => setSecurityPolicy({ ...securityPolicy, require_special: !securityPolicy.require_special })}
-                  className={`w-4 h-4 rounded-xs border flex items-center justify-center transition ${securityPolicy.require_special
-                      ? 'bg-slate-900 border-slate-900 text-white'
+                  className={`w-5 h-5 rounded-[6px] border flex items-center justify-center transition ${securityPolicy.require_special
+                      ? 'bg-[#605BFF] border-[#605BFF] text-white'
                       : 'border-slate-300 bg-white'
                     }`}
                 >
@@ -1154,47 +1135,47 @@ export const UserSecurityHubPage: React.FC = () => {
               </div>
 
               {/* Password Expiry */}
-              <div className="flex items-center justify-between text-xs border-t border-slate-100 pt-3">
-                <span className="font-semibold text-slate-700">Password Expiry (days, 0=never)</span>
+              <div className="flex items-center justify-between text-[13px] border-t border-slate-200/70 pt-3.5">
+                <span className="font-semibold text-[#030229]">Password Expiry (days, 0=never)</span>
                 <input
                   type="number"
                   min={0}
                   max={365}
                   value={securityPolicy.password_expiry_days}
                   onChange={(e) => setSecurityPolicy({ ...securityPolicy, password_expiry_days: parseInt(e.target.value) || 90 })}
-                  className="w-20 px-3 py-1.5 border border-slate-300 rounded text-right font-mono font-bold text-[#0d3b75] focus:outline-blue-500"
+                  className="w-24 px-3 py-1.5 bg-white border border-transparent rounded-[10px] text-right font-mono font-bold text-[#605BFF] focus:outline-none focus:border-[#605BFF]/40"
                 />
               </div>
 
               {/* Password Reuse Prevention */}
-              <div className="flex items-center justify-between text-xs border-t border-slate-100 pt-3">
-                <span className="font-semibold text-slate-700">Password Reuse Prevention (# previous passwords blocked)</span>
+              <div className="flex items-center justify-between text-[13px] border-t border-slate-200/70 pt-3.5">
+                <span className="font-semibold text-[#030229]">Password Reuse Prevention (# previous passwords blocked)</span>
                 <input
                   type="number"
                   min={0}
                   max={24}
                   value={securityPolicy.password_reuse_blocked}
                   onChange={(e) => setSecurityPolicy({ ...securityPolicy, password_reuse_blocked: parseInt(e.target.value) || 5 })}
-                  className="w-20 px-3 py-1.5 border border-slate-300 rounded text-right font-mono font-bold text-[#0d3b75] focus:outline-blue-500"
+                  className="w-24 px-3 py-1.5 bg-white border border-transparent rounded-[10px] text-right font-mono font-bold text-[#605BFF] focus:outline-none focus:border-[#605BFF]/40"
                 />
               </div>
 
               {/* Session Timeout */}
-              <div className="flex items-center justify-between text-xs border-t border-slate-100 pt-3">
-                <span className="font-semibold text-slate-700">Session Timeout (minutes, 0=never)</span>
+              <div className="flex items-center justify-between text-[13px] border-t border-slate-200/70 pt-3.5">
+                <span className="font-semibold text-[#030229]">Session Timeout (minutes, 0=never)</span>
                 <input
                   type="number"
                   min={5}
                   max={480}
                   value={securityPolicy.session_timeout_min}
                   onChange={(e) => setSecurityPolicy({ ...securityPolicy, session_timeout_min: parseInt(e.target.value) || 60 })}
-                  className="w-20 px-3 py-1.5 border border-slate-300 rounded text-right font-mono font-bold text-[#0d3b75] focus:outline-blue-500"
+                  className="w-24 px-3 py-1.5 bg-white border border-transparent rounded-[10px] text-right font-mono font-bold text-[#605BFF] focus:outline-none focus:border-[#605BFF]/40"
                 />
               </div>
             </div>
 
             {/* Current Summary Note */}
-            <p className="text-xs text-slate-500">
+            <p className="text-xs text-[#6E7191]">
               Current policy: Min {securityPolicy.min_password_length} chars, requires: {securityPolicy.require_uppercase ? 'uppercase, ' : ''}{securityPolicy.require_numeric ? 'number' : ''} | Expires: {securityPolicy.password_expiry_days} days | Lock after {securityPolicy.max_failed_attempts} failed attempts for {securityPolicy.lockout_duration_min} min
             </p>
 
@@ -1203,7 +1184,7 @@ export const UserSecurityHubPage: React.FC = () => {
               type="button"
               onClick={handleSaveSecurityPolicy}
               disabled={loading}
-              className="flex items-center gap-2 px-5 py-2.5 rounded-lg bg-[#27783d] hover:bg-[#1f6331] text-white text-xs font-bold shadow-xs transition"
+              className="flex items-center gap-2 px-5 py-2.5 rounded-[10px] bg-[#2B9A58] hover:bg-[#238249] text-white text-[13px] font-semibold transition active:scale-[0.98]"
             >
               <Save className="w-4 h-4" />
               Save Security Settings
@@ -1212,23 +1193,22 @@ export const UserSecurityHubPage: React.FC = () => {
         )}
 
         {/* ================================================================== */}
-        {/* TAB 4: E-MAIL / SMTP (Matching Screenshot 4) + REAL-TIME ALERTS    */}
+        {/* TAB 4: E-MAIL / SMTP + REAL-TIME ALERTS                            */}
         {/* ================================================================== */}
         {activeTab === 'smtp' && (
-          <div className="p-6 space-y-7">
-            {/* Outgoing Mail Setup */}
+          <div className="p-6 space-y-6">
             <div>
-              <h2 className="text-sm font-bold text-[#0d3b75]">
+              <h2 className="text-[16px] font-bold text-[#030229]">
                 E-Mail (SMTP) — Outgoing Mail for Password Resets
               </h2>
-              <p className="text-xs text-slate-500 mt-0.5">
+              <p className="text-[12.5px] text-[#6E7191] mt-1">
                 Configure your outgoing mail server so users can receive password-reset tokens by e-mail.
               </p>
             </div>
 
-            <div className="border border-slate-200 rounded-xl p-5 bg-white space-y-4 max-w-3xl">
+            <div className="rounded-[16px] p-5 bg-[#F7F7FB] space-y-4 max-w-3xl">
               <div>
-                <label className="text-xs font-semibold text-slate-700 block mb-1">
+                <label className="text-[12.5px] font-semibold text-[#030229] block mb-1.5">
                   SMTP Host
                 </label>
                 <input
@@ -1236,13 +1216,13 @@ export const UserSecurityHubPage: React.FC = () => {
                   value={smtpSettings.smtp_host}
                   onChange={(e) => setSmtpSettings({ ...smtpSettings, smtp_host: e.target.value })}
                   placeholder="smtp.hostinger.com | smtp.gmail.com"
-                  className="w-full px-3.5 py-2 border border-slate-300 rounded-lg text-xs font-mono text-slate-800 focus:outline-blue-500"
+                  className="w-full px-4 py-2.5 bg-white rounded-[10px] text-xs font-mono text-[#030229] border border-transparent focus:outline-none focus:border-[#605BFF]/40"
                 />
-                <span className="text-[10px] text-slate-400 mt-1 block">e.g. smtp.hostinger.com | smtp.gmail.com | smtp.office365.com</span>
+                <span className="text-[11px] text-[#9CA3AF] mt-1 block">e.g. smtp.hostinger.com | smtp.gmail.com | smtp.office365.com</span>
               </div>
 
               <div>
-                <label className="text-xs font-semibold text-slate-700 block mb-1">
+                <label className="text-[12.5px] font-semibold text-[#030229] block mb-1.5">
                   SMTP Port
                 </label>
                 <input
@@ -1250,13 +1230,13 @@ export const UserSecurityHubPage: React.FC = () => {
                   value={smtpSettings.smtp_port}
                   onChange={(e) => setSmtpSettings({ ...smtpSettings, smtp_port: parseInt(e.target.value) || 465 })}
                   placeholder="465"
-                  className="w-full px-3.5 py-2 border border-slate-300 rounded-lg text-xs font-mono text-slate-800 focus:outline-blue-500"
+                  className="w-full px-4 py-2.5 bg-white rounded-[10px] text-xs font-mono text-[#030229] border border-transparent focus:outline-none focus:border-[#605BFF]/40"
                 />
-                <span className="text-[10px] text-slate-400 mt-1 block">465 = SSL/TLS | 587 = STARTTLS | 25 = plain</span>
+                <span className="text-[11px] text-[#9CA3AF] mt-1 block">465 = SSL/TLS | 587 = STARTTLS | 25 = plain</span>
               </div>
 
               <div>
-                <label className="text-xs font-semibold text-slate-700 block mb-1">
+                <label className="text-[12.5px] font-semibold text-[#030229] block mb-1.5">
                   Login / Username
                 </label>
                 <input
@@ -1264,13 +1244,13 @@ export const UserSecurityHubPage: React.FC = () => {
                   value={smtpSettings.smtp_user}
                   onChange={(e) => setSmtpSettings({ ...smtpSettings, smtp_user: e.target.value })}
                   placeholder="info@camel-communication.com"
-                  className="w-full px-3.5 py-2 border border-slate-300 rounded-lg text-xs font-mono text-slate-800 focus:outline-blue-500"
+                  className="w-full px-4 py-2.5 bg-white rounded-[10px] text-xs font-mono text-[#030229] border border-transparent focus:outline-none focus:border-[#605BFF]/40"
                 />
-                <span className="text-[10px] text-slate-400 mt-1 block">Your e-mail account login</span>
+                <span className="text-[11px] text-[#9CA3AF] mt-1 block">Your e-mail account login</span>
               </div>
 
               <div>
-                <label className="text-xs font-semibold text-slate-700 block mb-1">
+                <label className="text-[12.5px] font-semibold text-[#030229] block mb-1.5">
                   Password / App Password
                 </label>
                 <input
@@ -1278,13 +1258,13 @@ export const UserSecurityHubPage: React.FC = () => {
                   value={smtpSettings.smtp_pass}
                   onChange={(e) => setSmtpSettings({ ...smtpSettings, smtp_pass: e.target.value })}
                   placeholder="•••••••••••• (Leave blank to keep existing password)"
-                  className="w-full px-3.5 py-2 border border-slate-300 rounded-lg text-xs font-mono text-slate-800 focus:outline-blue-500"
+                  className="w-full px-4 py-2.5 bg-white rounded-[10px] text-xs font-mono text-[#030229] border border-transparent focus:outline-none focus:border-[#605BFF]/40"
                 />
-                <span className="text-[10px] text-slate-400 mt-1 block">Use an App Password for Gmail/Microsoft or Mailbox Password for Hostinger</span>
+                <span className="text-[11px] text-[#9CA3AF] mt-1 block">Use an App Password for Gmail/Microsoft or Mailbox Password for Hostinger</span>
               </div>
 
               <div>
-                <label className="text-xs font-semibold text-slate-700 block mb-1">
+                <label className="text-[12.5px] font-semibold text-[#030229] block mb-1.5">
                   From Address
                 </label>
                 <input
@@ -1292,47 +1272,47 @@ export const UserSecurityHubPage: React.FC = () => {
                   value={smtpSettings.from_address}
                   onChange={(e) => setSmtpSettings({ ...smtpSettings, from_address: e.target.value })}
                   placeholder="info@camel-communication.com"
-                  className="w-full px-3.5 py-2 border border-slate-300 rounded-lg text-xs font-mono text-slate-800 focus:outline-blue-500"
+                  className="w-full px-4 py-2.5 bg-white rounded-[10px] text-xs font-mono text-[#030229] border border-transparent focus:outline-none focus:border-[#605BFF]/40"
                 />
-                <span className="text-[10px] text-slate-400 mt-1 block">e.g. noreply@yourcompany.com (blank = same as Login)</span>
+                <span className="text-[11px] text-[#9CA3AF] mt-1 block">e.g. noreply@yourcompany.com (blank = same as Login)</span>
               </div>
 
               <div className="pt-2">
-                <label className="flex items-center gap-2 cursor-pointer select-none">
+                <label className="flex items-center gap-2.5 cursor-pointer select-none">
                   <button
                     type="button"
                     onClick={() => setSmtpSettings({ ...smtpSettings, use_tls: !smtpSettings.use_tls })}
-                    className={`w-4 h-4 rounded-xs border flex items-center justify-center transition ${smtpSettings.use_tls
-                        ? 'bg-slate-900 border-slate-900 text-white'
+                    className={`w-5 h-5 rounded-[6px] border flex items-center justify-center transition ${smtpSettings.use_tls
+                        ? 'bg-[#605BFF] border-[#605BFF] text-white'
                         : 'border-slate-300 bg-white'
                       }`}
                   >
                     {smtpSettings.use_tls && <Check className="w-3 h-3 stroke-[3]" />}
                   </button>
-                  <span className="text-xs font-medium text-slate-700">
+                  <span className="text-[12.5px] font-medium text-[#030229]">
                     Use STARTTLS / SSL (recommended — required for port 465 / 587)
                   </span>
                 </label>
               </div>
             </div>
 
-            {/* REAL-TIME ADMIN ACTIVITY ALERTS & EOD AUDIT REPORT (User Requested Feature) */}
-            <div className="border border-blue-200 rounded-xl p-5 bg-blue-50/40 space-y-4 max-w-3xl">
+            {/* REAL-TIME ADMIN ACTIVITY ALERTS & EOD AUDIT REPORT */}
+            <div className="rounded-[16px] p-5 bg-[#EFEFFF] space-y-4 max-w-3xl">
               <div>
-                <span className="text-[10px] font-black uppercase tracking-wider px-2 py-0.5 rounded-full bg-blue-200 text-blue-900">
+                <span className="text-[10.5px] font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-white text-[#605BFF]">
                   Regulatory Feature
                 </span>
-                <h3 className="text-sm font-bold text-[#0d3b75] mt-1.5 flex items-center gap-2">
-                  <Mail className="w-4 h-4 text-blue-600" />
-                  Real-Time Plant Admin Activity Alerts & Daily EOD Audit Reports
+                <h3 className="text-[15px] font-bold text-[#030229] mt-2 flex items-center gap-2">
+                  <Mail className="w-4 h-4 text-[#605BFF]" />
+                  Real-Time Plant Admin Activity Alerts &amp; Daily EOD Audit Reports
                 </h3>
-                <p className="text-xs text-slate-600 mt-0.5">
+                <p className="text-[12px] text-[#6E7191] mt-0.5">
                   Automatically dispatches email alerts to the Plant Administrator whenever operators or supervisors perform actions.
                 </p>
               </div>
 
               <div>
-                <label className="text-xs font-semibold text-slate-700 block mb-1">
+                <label className="text-[12.5px] font-semibold text-[#030229] block mb-1.5">
                   Plant Admin Alert Recipient Email
                 </label>
                 <input
@@ -1340,78 +1320,77 @@ export const UserSecurityHubPage: React.FC = () => {
                   value={smtpSettings.admin_alert_email}
                   onChange={(e) => setSmtpSettings({ ...smtpSettings, admin_alert_email: e.target.value })}
                   placeholder="admin@pharma.com"
-                  className="w-full px-3.5 py-2 border border-slate-300 rounded-lg text-xs font-mono text-slate-800 bg-white focus:outline-blue-500"
+                  className="w-full px-4 py-2.5 rounded-[10px] text-xs font-mono text-[#030229] bg-white border border-transparent focus:outline-none focus:border-[#605BFF]/40"
                 />
-                <span className="text-[10px] text-slate-500 mt-1 block">
+                <span className="text-[11px] text-[#6E7191] mt-1 block">
                   All live activity alerts and daily EOD summaries will be delivered to this inbox.
                 </span>
               </div>
 
               {/* Toggles */}
               <div className="space-y-2.5 pt-1">
-                <label className="flex items-center gap-2 cursor-pointer select-none">
+                <label className="flex items-center gap-2.5 cursor-pointer select-none">
                   <input
                     type="checkbox"
                     checked={smtpSettings.notify_on_operator_print}
                     onChange={(e) => setSmtpSettings({ ...smtpSettings, notify_on_operator_print: e.target.checked })}
-                    className="w-4 h-4 rounded text-blue-600"
+                    className="w-4 h-4 rounded text-[#605BFF] accent-[#605BFF]"
                   />
-                  <span className="text-xs font-medium text-slate-800">
+                  <span className="text-[12.5px] font-medium text-[#030229]">
                     Notify Admin when Operator starts printing labels
                   </span>
                 </label>
 
-                <label className="flex items-center gap-2 cursor-pointer select-none">
+                <label className="flex items-center gap-2.5 cursor-pointer select-none">
                   <input
                     type="checkbox"
                     checked={smtpSettings.notify_on_supervisor_auth}
                     onChange={(e) => setSmtpSettings({ ...smtpSettings, notify_on_supervisor_auth: e.target.checked })}
-                    className="w-4 h-4 rounded text-blue-600"
+                    className="w-4 h-4 rounded text-[#605BFF] accent-[#605BFF]"
                   />
-                  <span className="text-xs font-medium text-slate-800">
+                  <span className="text-[12.5px] font-medium text-[#030229]">
                     Notify Admin when Supervisor authenticates or approves batch / template / clearance
                   </span>
                 </label>
 
-                <label className="flex items-center gap-2 cursor-pointer select-none">
+                <label className="flex items-center gap-2.5 cursor-pointer select-none">
                   <input
                     type="checkbox"
                     checked={smtpSettings.notify_on_reprint}
                     onChange={(e) => setSmtpSettings({ ...smtpSettings, notify_on_reprint: e.target.checked })}
-                    className="w-4 h-4 rounded text-blue-600"
+                    className="w-4 h-4 rounded text-[#605BFF] accent-[#605BFF]"
                   />
-                  <span className="text-xs font-medium text-slate-800">
+                  <span className="text-[12.5px] font-medium text-[#030229]">
                     Notify Admin on label reprint request or drum damage invalidation
                   </span>
                 </label>
 
-                <label className="flex items-center gap-2 cursor-pointer select-none">
+                <label className="flex items-center gap-2.5 cursor-pointer select-none">
                   <input
                     type="checkbox"
                     checked={smtpSettings.eod_report_enabled}
                     onChange={(e) => setSmtpSettings({ ...smtpSettings, eod_report_enabled: e.target.checked })}
-                    className="w-4 h-4 rounded text-blue-600"
+                    className="w-4 h-4 rounded text-[#605BFF] accent-[#605BFF]"
                   />
-                  <span className="text-xs font-medium text-slate-800">
+                  <span className="text-[12.5px] font-medium text-[#030229]">
                     Automatically compile and dispatch daily End-of-Day (EOD) GxP Audit Trail Report
                   </span>
                 </label>
               </div>
 
               {/* Instant EOD Trigger Button */}
-              <div className="pt-2 border-t border-blue-200/80 flex items-center justify-between">
-                <span className="text-xs text-slate-600 font-medium">
-                  Test or manually send today's daily audit report:
+              <div className="pt-3 border-t border-[#605BFF]/15 flex items-center justify-between flex-wrap gap-2">
+                <span className="text-xs text-[#6E7191] font-medium">
+                  Test or manually send today&apos;s daily audit report:
                 </span>
-                <button
+                <PrimaryBtn
                   type="button"
                   onClick={handleSendEodReportNow}
                   disabled={isSendingEod}
-                  className="flex items-center gap-2 px-4 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold shadow-xs transition disabled:opacity-50"
+                  icon={<Send className={`w-3.5 h-3.5 ${isSendingEod ? 'animate-spin' : ''}`} />}
                 >
-                  <Send className={`w-3.5 h-3.5 ${isSendingEod ? 'animate-spin' : ''}`} />
                   {isSendingEod ? 'Compiling & Dispatching...' : 'Send EOD Audit Report Now'}
-                </button>
+                </PrimaryBtn>
               </div>
             </div>
 
@@ -1421,7 +1400,7 @@ export const UserSecurityHubPage: React.FC = () => {
                 type="button"
                 onClick={handleSaveSmtpSettings}
                 disabled={loading}
-                className="flex items-center gap-2 px-5 py-2.5 rounded-lg bg-[#27783d] hover:bg-[#1f6331] text-white text-xs font-bold shadow-xs transition"
+                className="flex items-center gap-2 px-5 py-2.5 rounded-[10px] bg-[#2B9A58] hover:bg-[#238249] text-white text-[13px] font-semibold transition active:scale-[0.98]"
               >
                 <Save className="w-4 h-4" />
                 Save SMTP Settings
@@ -1431,79 +1410,81 @@ export const UserSecurityHubPage: React.FC = () => {
                 type="button"
                 onClick={handleSendTestEmail}
                 disabled={isTestingSmtp}
-                className="flex items-center gap-2 px-5 py-2.5 rounded-lg bg-[#1a4473] hover:bg-[#123358] text-white text-xs font-bold shadow-xs transition disabled:opacity-50"
+                className="flex items-center gap-2 px-5 py-2.5 rounded-[10px] bg-[#030229] hover:bg-[#171645] text-white text-[13px] font-semibold transition disabled:opacity-50"
               >
-                <Send className={`w-3.5 h-3.5 ${isTestingSmtp ? 'animate-spin' : ''}`} />
+                <Send className={`w-3.5 h-3.5 text-[#A5A2FF] ${isTestingSmtp ? 'animate-spin' : ''}`} />
                 {isTestingSmtp ? 'Sending...' : 'Send Test E-Mail'}
               </button>
             </div>
           </div>
         )}
-      </div>
+      </Card>
 
       {/* ==================================================================== */}
       {/* MODAL 1: ADD USER MODAL                                              */}
       {/* ==================================================================== */}
       {showAddUserModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 backdrop-blur-xs p-4">
-          <div className="bg-white rounded-2xl border border-slate-200 shadow-2xl w-full max-w-lg overflow-hidden animate-in fade-in zoom-in-95">
-            <div className="bg-[#0b2b52] px-6 py-4 text-white flex items-center justify-between">
-              <div className="flex items-center gap-2">
-                <Users className="w-5 h-5 text-blue-400" />
-                <h3 className="font-bold text-sm">Add New Plant Personnel</h3>
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#030229]/35 backdrop-blur-xs p-4">
+          <div className="bg-white rounded-[20px] shadow-[0_24px_60px_rgba(3,2,41,0.16)] w-full max-w-lg overflow-hidden animate-in fade-in zoom-in-95">
+            <div className="px-7 pt-6 pb-4 flex items-center justify-between border-b border-slate-100">
+              <div className="flex items-center gap-3">
+                <div className="w-9 h-9 rounded-full bg-[#EFEFFF] text-[#605BFF] flex items-center justify-center">
+                  <Users className="w-4 h-4" />
+                </div>
+                <h3 className="font-bold text-[17px] text-[#030229]">Add New Plant Personnel</h3>
               </div>
               <button
                 type="button"
                 onClick={() => setShowAddUserModal(false)}
-                className="text-slate-400 hover:text-white"
+                className="w-8 h-8 rounded-full bg-[#F7F7F8] text-[#6E7191] hover:text-[#030229] flex items-center justify-center transition"
               >
-                <X className="w-5 h-5" />
+                <X className="w-4 h-4" />
               </button>
             </div>
 
             {createdCredentials ? (
-              <div className="p-6 space-y-4">
-                <div className="p-4 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-900">
+              <div className="p-7 space-y-4">
+                <div className="p-4 rounded-[12px] bg-[#E7F6EC] text-[#2B9A58]">
                   <div className="font-bold text-sm flex items-center gap-2">
-                    <Check className="w-4 h-4 text-emerald-600" /> User Created Successfully!
+                    <Check className="w-4 h-4" /> User Created Successfully!
                   </div>
-                  <p className="text-xs text-emerald-800 mt-1">
+                  <p className="text-xs mt-1 text-[#030229]">
                     {createdCredentials.emailSent
                       ? `Credentials and temporary password have been dispatched to ${createdCredentials.email} via Hostinger SMTP.`
                       : 'Please provide the user with their initial sign-in credentials below:'}
                   </p>
                 </div>
 
-                <div className="bg-slate-50 border border-slate-200 rounded-xl p-4 font-mono text-xs space-y-2">
+                <div className="bg-[#F7F7FB] rounded-[12px] p-4 font-mono text-xs space-y-2.5">
                   <div className="flex justify-between">
-                    <span className="text-slate-500">Username:</span>
-                    <span className="font-bold text-slate-900">{createdCredentials.username}</span>
+                    <span className="text-[#6E7191]">Username:</span>
+                    <span className="font-bold text-[#030229]">{createdCredentials.username}</span>
                   </div>
                   <div className="flex justify-between">
-                    <span className="text-slate-500">Assigned Role:</span>
-                    <span className="font-bold text-blue-600">{createdCredentials.role}</span>
+                    <span className="text-[#6E7191]">Assigned Role:</span>
+                    <span className="font-bold text-[#605BFF]">{createdCredentials.role}</span>
                   </div>
-                  <div className="flex justify-between items-center pt-2 border-t border-slate-200">
-                    <span className="text-slate-500">Temporary Password:</span>
-                    <span className="font-bold text-blue-700 bg-blue-100 px-2 py-0.5 rounded">
+                  <div className="flex justify-between items-center pt-2.5 border-t border-slate-200">
+                    <span className="text-[#6E7191]">Temporary Password:</span>
+                    <span className="font-bold text-[#605BFF] bg-[#EFEFFF] px-2.5 py-1 rounded-[6px]">
                       {createdCredentials.tempPass}
                     </span>
                   </div>
                 </div>
 
-                <button
+                <PrimaryBtn
                   type="button"
                   onClick={() => setShowAddUserModal(false)}
-                  className="w-full py-2.5 rounded-lg bg-[#0b2b52] hover:bg-[#081e39] text-white text-xs font-bold transition"
+                  className="w-full"
                 >
                   Done
-                </button>
+                </PrimaryBtn>
               </div>
             ) : (
-              <form onSubmit={handleCreateUser} className="p-6 space-y-4">
+              <form onSubmit={handleCreateUser} className="p-7 space-y-4">
                 <div>
-                  <label className="text-xs font-bold text-slate-700 block mb-1">
-                    Username <span className="text-rose-500">*</span>
+                  <label className="text-[12.5px] font-semibold text-[#030229] block mb-1.5">
+                    Username <span className="text-[#D11A2A]">*</span>
                   </label>
                   <input
                     type="text"
@@ -1511,14 +1492,14 @@ export const UserSecurityHubPage: React.FC = () => {
                     placeholder="e.g. operator_line1"
                     value={newUserForm.username}
                     onChange={(e) => setNewUserForm({ ...newUserForm, username: e.target.value })}
-                    className="w-full px-3.5 py-2 border border-slate-300 rounded-lg text-xs font-mono text-slate-900 focus:outline-blue-500"
+                    className="w-full px-4 py-2.5 bg-[#F7F7F8] rounded-[10px] text-xs font-mono text-[#030229] border border-transparent focus:outline-none focus:bg-white focus:border-[#605BFF]/40"
                   />
-                  <span className="text-[10px] text-slate-400 mt-0.5 block">Used for daily login to shopfloor terminal</span>
+                  <span className="text-[11px] text-[#9CA3AF] mt-1 block">Used for daily login to shopfloor terminal</span>
                 </div>
 
                 <div>
-                  <label className="text-xs font-bold text-slate-700 block mb-1">
-                    Full Name <span className="text-rose-500">*</span>
+                  <label className="text-[12.5px] font-semibold text-[#030229] block mb-1.5">
+                    Full Name <span className="text-[#D11A2A]">*</span>
                   </label>
                   <input
                     type="text"
@@ -1526,13 +1507,13 @@ export const UserSecurityHubPage: React.FC = () => {
                     placeholder="e.g. Ramesh Kumar"
                     value={newUserForm.name}
                     onChange={(e) => setNewUserForm({ ...newUserForm, name: e.target.value })}
-                    className="w-full px-3.5 py-2 border border-slate-300 rounded-lg text-xs text-slate-900 focus:outline-blue-500"
+                    className="w-full px-4 py-2.5 bg-[#F7F7F8] rounded-[10px] text-[13px] text-[#030229] border border-transparent focus:outline-none focus:bg-white focus:border-[#605BFF]/40"
                   />
                 </div>
 
-                <div className="grid grid-cols-2 gap-3">
+                <div className="grid grid-cols-2 gap-3.5">
                   <div>
-                    <label className="text-xs font-bold text-slate-700 block mb-1">
+                    <label className="text-[12.5px] font-semibold text-[#030229] block mb-1.5">
                       Department
                     </label>
                     <input
@@ -1540,18 +1521,18 @@ export const UserSecurityHubPage: React.FC = () => {
                       placeholder="e.g. Packaging Floor"
                       value={newUserForm.department}
                       onChange={(e) => setNewUserForm({ ...newUserForm, department: e.target.value })}
-                      className="w-full px-3.5 py-2 border border-slate-300 rounded-lg text-xs text-slate-900 focus:outline-blue-500"
+                      className="w-full px-4 py-2.5 bg-[#F7F7F8] rounded-[10px] text-[13px] text-[#030229] border border-transparent focus:outline-none focus:bg-white focus:border-[#605BFF]/40"
                     />
                   </div>
 
                   <div>
-                    <label className="text-xs font-bold text-slate-700 block mb-1">
-                      Role <span className="text-rose-500">*</span>
+                    <label className="text-[12.5px] font-semibold text-[#030229] block mb-1.5">
+                      Role <span className="text-[#D11A2A]">*</span>
                     </label>
                     <select
                       value={newUserForm.role}
                       onChange={(e) => setNewUserForm({ ...newUserForm, role: e.target.value })}
-                      className="w-full px-3.5 py-2 border border-slate-300 rounded-lg text-xs font-bold text-slate-900 bg-white focus:outline-blue-500"
+                      className="w-full px-4 py-2.5 bg-[#F7F7F8] rounded-[10px] text-[13px] font-semibold text-[#030229] border border-transparent focus:outline-none focus:bg-white focus:border-[#605BFF]/40"
                     >
                       {roles.map(r => (
                         <option key={r.name} value={r.name}>{r.name}</option>
@@ -1561,30 +1542,30 @@ export const UserSecurityHubPage: React.FC = () => {
                 </div>
 
                 <div>
-                  <label className="text-xs font-bold text-slate-700 block mb-1">
-                    Email Address <span className="text-slate-400 font-normal">(Optional for notifications)</span>
+                  <label className="text-[12.5px] font-semibold text-[#030229] block mb-1.5">
+                    Email Address <span className="text-[#9CA3AF] font-normal">(Optional for notifications)</span>
                   </label>
                   <input
                     type="email"
                     placeholder="operator@pharma.com"
                     value={newUserForm.email}
                     onChange={(e) => setNewUserForm({ ...newUserForm, email: e.target.value })}
-                    className="w-full px-3.5 py-2 border border-slate-300 rounded-lg text-xs text-slate-900 focus:outline-blue-500"
+                    className="w-full px-4 py-2.5 bg-[#F7F7F8] rounded-[10px] text-[13px] text-[#030229] border border-transparent focus:outline-none focus:bg-white focus:border-[#605BFF]/40"
                   />
                 </div>
 
                 {/* Password Mode */}
-                <div className="pt-1 border-t border-slate-100">
-                  <label className="text-xs font-bold text-slate-700 block mb-1.5">
+                <div className="pt-2 border-t border-slate-100">
+                  <label className="text-[12.5px] font-semibold text-[#030229] block mb-2">
                     Initial Password Assignment
                   </label>
-                  <div className="grid grid-cols-2 gap-2 text-xs">
+                  <div className="grid grid-cols-2 gap-2.5 text-xs">
                     <button
                       type="button"
                       onClick={() => setNewUserForm({ ...newUserForm, passwordMode: 'auto' })}
-                      className={`py-2 px-3 rounded-lg border font-bold text-left transition ${newUserForm.passwordMode === 'auto'
-                          ? 'bg-blue-50 border-blue-300 text-blue-900'
-                          : 'bg-white border-slate-200 text-slate-600 hover:bg-slate-50'
+                      className={`py-2.5 px-3.5 rounded-[10px] font-semibold text-left transition ${newUserForm.passwordMode === 'auto'
+                          ? 'bg-[#EFEFFF] text-[#605BFF] ring-1 ring-[#605BFF]/30'
+                          : 'bg-[#F7F7F8] text-[#6E7191] hover:text-[#030229]'
                         }`}
                     >
                       Auto-Generate Secure Temp Pass
@@ -1592,9 +1573,9 @@ export const UserSecurityHubPage: React.FC = () => {
                     <button
                       type="button"
                       onClick={() => setNewUserForm({ ...newUserForm, passwordMode: 'manual' })}
-                      className={`py-2 px-3 rounded-lg border font-bold text-left transition ${newUserForm.passwordMode === 'manual'
-                          ? 'bg-blue-50 border-blue-300 text-blue-900'
-                          : 'bg-white border-slate-200 text-slate-600 hover:bg-slate-50'
+                      className={`py-2.5 px-3.5 rounded-[10px] font-semibold text-left transition ${newUserForm.passwordMode === 'manual'
+                          ? 'bg-[#EFEFFF] text-[#605BFF] ring-1 ring-[#605BFF]/30'
+                          : 'bg-[#F7F7F8] text-[#6E7191] hover:text-[#030229]'
                         }`}
                     >
                       Manually Set Password
@@ -1608,26 +1589,24 @@ export const UserSecurityHubPage: React.FC = () => {
                       placeholder="Enter minimum 8 chars password"
                       value={newUserForm.manualPassword}
                       onChange={(e) => setNewUserForm({ ...newUserForm, manualPassword: e.target.value })}
-                      className="w-full mt-2 px-3.5 py-2 border border-slate-300 rounded-lg text-xs font-mono text-slate-900 focus:outline-blue-500"
+                      className="w-full mt-2.5 px-4 py-2.5 bg-[#F7F7F8] rounded-[10px] text-xs font-mono text-[#030229] border border-transparent focus:outline-none focus:bg-white focus:border-[#605BFF]/40"
                     />
                   )}
                 </div>
 
                 <div className="flex items-center justify-end gap-2.5 pt-3 border-t border-slate-100">
-                  <button
+                  <SecondaryBtn
                     type="button"
                     onClick={() => setShowAddUserModal(false)}
-                    className="px-4 py-2 text-xs font-bold text-slate-600 hover:text-slate-800 transition"
                   >
                     Cancel
-                  </button>
-                  <button
+                  </SecondaryBtn>
+                  <PrimaryBtn
                     type="submit"
                     disabled={loading}
-                    className="px-5 py-2 rounded-lg bg-[#0b2b52] hover:bg-[#081e39] text-white text-xs font-bold shadow-xs transition"
                   >
                     {loading ? 'Creating...' : 'Create User & Provision Access'}
-                  </button>
+                  </PrimaryBtn>
                 </div>
               </form>
             )}
@@ -1639,25 +1618,27 @@ export const UserSecurityHubPage: React.FC = () => {
       {/* MODAL 2: EDIT USER MODAL                                             */}
       {/* ==================================================================== */}
       {showEditUserModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 backdrop-blur-xs p-4">
-          <div className="bg-white rounded-2xl border border-slate-200 shadow-2xl w-full max-w-md overflow-hidden animate-in fade-in zoom-in-95">
-            <div className="bg-[#0b2b52] px-6 py-4 text-white flex items-center justify-between">
-              <div className="flex items-center gap-2">
-                <Edit3 className="w-5 h-5 text-blue-400" />
-                <h3 className="font-bold text-sm">Edit User Details</h3>
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#030229]/35 backdrop-blur-xs p-4">
+          <div className="bg-white rounded-[20px] shadow-[0_24px_60px_rgba(3,2,41,0.16)] w-full max-w-md overflow-hidden animate-in fade-in zoom-in-95">
+            <div className="px-7 pt-6 pb-4 flex items-center justify-between border-b border-slate-100">
+              <div className="flex items-center gap-3">
+                <div className="w-9 h-9 rounded-full bg-[#EFEFFF] text-[#605BFF] flex items-center justify-center">
+                  <Edit3 className="w-4 h-4" />
+                </div>
+                <h3 className="font-bold text-[17px] text-[#030229]">Edit User Details</h3>
               </div>
               <button
                 type="button"
                 onClick={() => setShowEditUserModal(false)}
-                className="text-slate-400 hover:text-white"
+                className="w-8 h-8 rounded-full bg-[#F7F7F8] text-[#6E7191] hover:text-[#030229] flex items-center justify-center transition"
               >
-                <X className="w-5 h-5" />
+                <X className="w-4 h-4" />
               </button>
             </div>
 
-            <form onSubmit={handleUpdateUser} className="p-6 space-y-4">
+            <form onSubmit={handleUpdateUser} className="p-7 space-y-4">
               <div>
-                <label className="text-xs font-bold text-slate-700 block mb-1">
+                <label className="text-[12.5px] font-semibold text-[#030229] block mb-1.5">
                   Full Name
                 </label>
                 <input
@@ -1665,30 +1646,30 @@ export const UserSecurityHubPage: React.FC = () => {
                   required
                   value={editUserForm.name}
                   onChange={(e) => setEditUserForm({ ...editUserForm, name: e.target.value })}
-                  className="w-full px-3.5 py-2 border border-slate-300 rounded-lg text-xs text-slate-900 focus:outline-blue-500"
+                  className="w-full px-4 py-2.5 bg-[#F7F7F8] rounded-[10px] text-[13px] text-[#030229] border border-transparent focus:outline-none focus:bg-white focus:border-[#605BFF]/40"
                 />
               </div>
 
               <div>
-                <label className="text-xs font-bold text-slate-700 block mb-1">
+                <label className="text-[12.5px] font-semibold text-[#030229] block mb-1.5">
                   Department
                 </label>
                 <input
                   type="text"
                   value={editUserForm.department}
                   onChange={(e) => setEditUserForm({ ...editUserForm, department: e.target.value })}
-                  className="w-full px-3.5 py-2 border border-slate-300 rounded-lg text-xs text-slate-900 focus:outline-blue-500"
+                  className="w-full px-4 py-2.5 bg-[#F7F7F8] rounded-[10px] text-[13px] text-[#030229] border border-transparent focus:outline-none focus:bg-white focus:border-[#605BFF]/40"
                 />
               </div>
 
               <div>
-                <label className="text-xs font-bold text-slate-700 block mb-1">
+                <label className="text-[12.5px] font-semibold text-[#030229] block mb-1.5">
                   Role
                 </label>
                 <select
                   value={editUserForm.role}
                   onChange={(e) => setEditUserForm({ ...editUserForm, role: e.target.value })}
-                  className="w-full px-3.5 py-2 border border-slate-300 rounded-lg text-xs font-bold text-slate-900 bg-white focus:outline-blue-500"
+                  className="w-full px-4 py-2.5 bg-[#F7F7F8] rounded-[10px] text-[13px] font-semibold text-[#030229] border border-transparent focus:outline-none focus:bg-white focus:border-[#605BFF]/40"
                 >
                   {roles.map(r => (
                     <option key={r.name} value={r.name}>{r.name}</option>
@@ -1697,13 +1678,13 @@ export const UserSecurityHubPage: React.FC = () => {
               </div>
 
               <div>
-                <label className="text-xs font-bold text-slate-700 block mb-1">
+                <label className="text-[12.5px] font-semibold text-[#030229] block mb-1.5">
                   Account Status
                 </label>
                 <select
                   value={editUserForm.status}
                   onChange={(e) => setEditUserForm({ ...editUserForm, status: e.target.value as any })}
-                  className="w-full px-3.5 py-2 border border-slate-300 rounded-lg text-xs font-bold text-slate-900 bg-white focus:outline-blue-500"
+                  className="w-full px-4 py-2.5 bg-[#F7F7F8] rounded-[10px] text-[13px] font-semibold text-[#030229] border border-transparent focus:outline-none focus:bg-white focus:border-[#605BFF]/40"
                 >
                   <option value="ACTIVE">Active</option>
                   <option value="INACTIVE">Inactive (Suspended)</option>
@@ -1712,20 +1693,18 @@ export const UserSecurityHubPage: React.FC = () => {
               </div>
 
               <div className="flex items-center justify-end gap-2.5 pt-3 border-t border-slate-100">
-                <button
+                <SecondaryBtn
                   type="button"
                   onClick={() => setShowEditUserModal(false)}
-                  className="px-4 py-2 text-xs font-bold text-slate-600 hover:text-slate-800 transition"
                 >
                   Cancel
-                </button>
-                <button
+                </SecondaryBtn>
+                <PrimaryBtn
                   type="submit"
                   disabled={loading}
-                  className="px-5 py-2 rounded-lg bg-[#0b2b52] hover:bg-[#081e39] text-white text-xs font-bold shadow-xs transition"
                 >
                   Save Changes
-                </button>
+                </PrimaryBtn>
               </div>
             </form>
           </div>
@@ -1736,73 +1715,75 @@ export const UserSecurityHubPage: React.FC = () => {
       {/* MODAL 3: RESET PASSWORD MODAL                                        */}
       {/* ==================================================================== */}
       {showResetPasswordModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 backdrop-blur-xs p-4">
-          <div className="bg-white rounded-2xl border border-slate-200 shadow-2xl w-full max-w-md overflow-hidden animate-in fade-in zoom-in-95">
-            <div className="bg-[#f07b1a] px-6 py-4 text-white flex items-center justify-between">
-              <div className="flex items-center gap-2">
-                <KeyRound className="w-5 h-5 text-white" />
-                <h3 className="font-bold text-sm">Reset Password</h3>
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#030229]/35 backdrop-blur-xs p-4">
+          <div className="bg-white rounded-[20px] shadow-[0_24px_60px_rgba(3,2,41,0.16)] w-full max-w-md overflow-hidden animate-in fade-in zoom-in-95">
+            <div className="px-7 pt-6 pb-4 flex items-center justify-between border-b border-slate-100">
+              <div className="flex items-center gap-3">
+                <div className="w-9 h-9 rounded-full bg-[#FFF8E7] text-[#D97706] flex items-center justify-center">
+                  <KeyRound className="w-4 h-4" />
+                </div>
+                <h3 className="font-bold text-[17px] text-[#030229]">Reset Password</h3>
               </div>
               <button
                 type="button"
                 onClick={() => setShowResetPasswordModal(false)}
-                className="text-amber-200 hover:text-white"
+                className="w-8 h-8 rounded-full bg-[#F7F7F8] text-[#6E7191] hover:text-[#030229] flex items-center justify-center transition"
               >
-                <X className="w-5 h-5" />
+                <X className="w-4 h-4" />
               </button>
             </div>
 
             {resetResult ? (
-              <div className="p-6 space-y-4">
-                <div className="p-4 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-900">
+              <div className="p-7 space-y-4">
+                <div className="p-4 rounded-[12px] bg-[#E7F6EC] text-[#2B9A58]">
                   <div className="font-bold text-sm flex items-center gap-2">
-                    <Check className="w-4 h-4 text-emerald-600" /> Password Reset Successful!
+                    <Check className="w-4 h-4" /> Password Reset Successful!
                   </div>
-                  <p className="text-xs text-emerald-800 mt-1">
+                  <p className="text-xs mt-1 text-[#030229]">
                     {resetResult.emailSent
                       ? 'The user was sent their new password via Hostinger SMTP.'
                       : 'Provide this temporary password to the user. They must change it upon login.'}
                   </p>
                 </div>
 
-                <div className="bg-slate-50 border border-slate-200 rounded-xl p-4 font-mono text-xs flex justify-between items-center">
-                  <span className="text-slate-500">New Password:</span>
-                  <span className="font-bold text-blue-700 bg-blue-100 px-2.5 py-1 rounded">
+                <div className="bg-[#F7F7FB] rounded-[12px] p-4 font-mono text-xs flex justify-between items-center">
+                  <span className="text-[#6E7191]">New Password:</span>
+                  <span className="font-bold text-[#605BFF] bg-[#EFEFFF] px-3 py-1 rounded-[6px]">
                     {resetResult.tempPass}
                   </span>
                 </div>
 
-                <button
+                <PrimaryBtn
                   type="button"
                   onClick={() => setShowResetPasswordModal(false)}
-                  className="w-full py-2.5 rounded-lg bg-[#0b2b52] hover:bg-[#081e39] text-white text-xs font-bold transition"
+                  className="w-full"
                 >
                   Done
-                </button>
+                </PrimaryBtn>
               </div>
             ) : (
-              <form onSubmit={handleResetPassword} className="p-6 space-y-4">
-                <p className="text-xs text-slate-600">
-                  Reset password for <strong>{resetPasswordForm.userName}</strong>.
+              <form onSubmit={handleResetPassword} className="p-7 space-y-4">
+                <p className="text-[13px] text-[#6E7191]">
+                  Reset password for <strong className="text-[#030229]">{resetPasswordForm.userName}</strong>.
                 </p>
 
-                <div className="space-y-2">
-                  <label className="flex items-center gap-2 cursor-pointer text-xs font-semibold text-slate-700">
+                <div className="space-y-2.5">
+                  <label className="flex items-center gap-2.5 cursor-pointer text-xs font-semibold text-[#030229]">
                     <input
                       type="radio"
                       checked={resetPasswordForm.autoGenerate}
                       onChange={() => setResetPasswordForm({ ...resetPasswordForm, autoGenerate: true })}
-                      className="text-blue-600"
+                      className="text-[#605BFF] accent-[#605BFF]"
                     />
                     Auto-Generate Cryptographically Secure Password
                   </label>
 
-                  <label className="flex items-center gap-2 cursor-pointer text-xs font-semibold text-slate-700">
+                  <label className="flex items-center gap-2.5 cursor-pointer text-xs font-semibold text-[#030229]">
                     <input
                       type="radio"
                       checked={!resetPasswordForm.autoGenerate}
                       onChange={() => setResetPasswordForm({ ...resetPasswordForm, autoGenerate: false })}
-                      className="text-blue-600"
+                      className="text-[#605BFF] accent-[#605BFF]"
                     />
                     Type Custom Password
                   </label>
@@ -1815,22 +1796,21 @@ export const UserSecurityHubPage: React.FC = () => {
                     placeholder="Enter new password"
                     value={resetPasswordForm.newPassword}
                     onChange={(e) => setResetPasswordForm({ ...resetPasswordForm, newPassword: e.target.value })}
-                    className="w-full px-3.5 py-2 border border-slate-300 rounded-lg text-xs font-mono text-slate-900 focus:outline-blue-500"
+                    className="w-full px-4 py-2.5 bg-[#F7F7F8] rounded-[10px] text-xs font-mono text-[#030229] border border-transparent focus:outline-none focus:bg-white focus:border-[#605BFF]/40"
                   />
                 )}
 
                 <div className="flex items-center justify-end gap-2.5 pt-3 border-t border-slate-100">
-                  <button
+                  <SecondaryBtn
                     type="button"
                     onClick={() => setShowResetPasswordModal(false)}
-                    className="px-4 py-2 text-xs font-bold text-slate-600 hover:text-slate-800 transition"
                   >
                     Cancel
-                  </button>
+                  </SecondaryBtn>
                   <button
                     type="submit"
                     disabled={loading}
-                    className="px-5 py-2 rounded-lg bg-[#f07b1a] hover:bg-[#d9670d] text-white text-xs font-bold shadow-xs transition"
+                    className="px-5 py-2.5 rounded-[10px] bg-[#D97706] hover:bg-[#b86204] text-white text-[13px] font-semibold transition"
                   >
                     {loading ? 'Resetting...' : 'Execute Reset'}
                   </button>
@@ -1845,12 +1825,14 @@ export const UserSecurityHubPage: React.FC = () => {
       {/* MODAL 3.5: DELETE USER CONFIRMATION MODAL (21 CFR Part 11 Compliant) */}
       {/* ==================================================================== */}
       {showDeleteUserModal && deleteTargetUser && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 backdrop-blur-xs p-4">
-          <div className="bg-white rounded-2xl border border-slate-200 shadow-2xl w-full max-w-md overflow-hidden animate-in fade-in zoom-in-95">
-            <div className="bg-rose-600 px-6 py-4 text-white flex items-center justify-between">
-              <div className="flex items-center gap-2">
-                <Trash2 className="w-5 h-5 text-white" />
-                <h3 className="font-bold text-sm">Delete User Account</h3>
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#030229]/35 backdrop-blur-xs p-4">
+          <div className="bg-white rounded-[20px] shadow-[0_24px_60px_rgba(3,2,41,0.16)] w-full max-w-md overflow-hidden animate-in fade-in zoom-in-95">
+            <div className="px-7 pt-6 pb-4 flex items-center justify-between border-b border-slate-100">
+              <div className="flex items-center gap-3">
+                <div className="w-9 h-9 rounded-full bg-[#FDECEC] text-[#D11A2A] flex items-center justify-center">
+                  <Trash2 className="w-4 h-4" />
+                </div>
+                <h3 className="font-bold text-[17px] text-[#030229]">Delete User Account</h3>
               </div>
               <button
                 type="button"
@@ -1858,60 +1840,60 @@ export const UserSecurityHubPage: React.FC = () => {
                   setShowDeleteUserModal(false);
                   setDeleteTargetUser(null);
                 }}
-                className="text-rose-200 hover:text-white"
+                className="w-8 h-8 rounded-full bg-[#F7F7F8] text-[#6E7191] hover:text-[#030229] flex items-center justify-center transition"
               >
-                <X className="w-5 h-5" />
+                <X className="w-4 h-4" />
               </button>
             </div>
 
-            <form onSubmit={handleDeleteUser} className="p-6 space-y-4">
-              <div className="p-4 rounded-xl bg-rose-50 border border-rose-200 text-rose-900 text-xs space-y-2">
-                <div className="font-bold text-sm flex items-center gap-1.5 text-rose-700">
+            <form onSubmit={handleDeleteUser} className="p-7 space-y-4">
+              <div className="p-4 rounded-[12px] bg-[#FDECEC] text-[#030229] text-xs space-y-2">
+                <div className="font-bold text-sm flex items-center gap-1.5 text-[#D11A2A]">
                   <AlertTriangle className="w-4 h-4 shrink-0" />
                   Permanent Deprovisioning Warning
                 </div>
                 <p className="leading-relaxed">
                   Are you sure you want to permanently delete user{' '}
-                  <strong className="font-mono text-slate-900 font-bold bg-white px-1.5 py-0.5 rounded border border-rose-200">
+                  <strong className="font-mono text-[#030229] font-bold bg-white px-2 py-0.5 rounded-[6px]">
                     {deleteTargetUser.username}
                   </strong>{' '}
                   ({deleteTargetUser.name})?
                 </p>
-                <div className="text-[11px] text-rose-700 pt-1 border-t border-rose-200/60 leading-relaxed">
+                <div className="text-[11px] text-[#D11A2A] pt-1.5 border-t border-[#D11A2A]/15 leading-relaxed">
                   <strong>21 CFR Part 11 ALCOA+ Audit Trail:</strong> The user's account credentials and login authorization will be permanently removed. All historical signatures, printed labels, batch records, and audit log entries generated by this user will remain permanently archived in compliance with regulatory integrity mandates.
                 </div>
               </div>
 
               {/* Target Details Summary Card */}
-              <div className="bg-slate-50 border border-slate-200 rounded-xl p-3 text-xs space-y-1.5">
+              <div className="bg-[#F7F7FB] rounded-[12px] p-4 text-xs space-y-2">
                 <div className="flex justify-between">
-                  <span className="text-slate-500">Full Name:</span>
-                  <span className="font-bold text-slate-800">{deleteTargetUser.name}</span>
+                  <span className="text-[#6E7191]">Full Name:</span>
+                  <span className="font-bold text-[#030229]">{deleteTargetUser.name}</span>
                 </div>
                 <div className="flex justify-between">
-                  <span className="text-slate-500">Role:</span>
-                  <span className="font-bold text-[#0d3b75]">{deleteTargetUser.role}</span>
+                  <span className="text-[#6E7191]">Role:</span>
+                  <span className="font-bold text-[#605BFF]">{deleteTargetUser.role}</span>
                 </div>
                 <div className="flex justify-between">
-                  <span className="text-slate-500">Department:</span>
-                  <span className="text-slate-700">{deleteTargetUser.department || 'Operations'}</span>
+                  <span className="text-[#6E7191]">Department:</span>
+                  <span className="text-[#030229]">{deleteTargetUser.department || 'Operations'}</span>
                 </div>
                 <div className="flex justify-between">
-                  <span className="text-slate-500">Email:</span>
-                  <span className="font-mono text-[11px] text-slate-600">{deleteTargetUser.email}</span>
+                  <span className="text-[#6E7191]">Email:</span>
+                  <span className="font-mono text-[11px] text-[#6E7191]">{deleteTargetUser.email}</span>
                 </div>
               </div>
 
               {/* Prevent Self Deletion */}
               {(deleteTargetUser.id === currentUser.id ||
                 deleteTargetUser.email.toLowerCase() === currentUser.email.toLowerCase()) ? (
-                <div className="p-3 bg-amber-50 border border-amber-300 rounded-xl text-amber-900 text-xs font-semibold flex items-center gap-2">
-                  <AlertTriangle className="w-4 h-4 text-amber-600 shrink-0" />
+                <div className="p-3.5 bg-[#FFF8E7] rounded-[12px] text-[#D97706] text-xs font-semibold flex items-center gap-2">
+                  <AlertTriangle className="w-4 h-4 shrink-0" />
                   <span>Security Restriction: You cannot delete your own active administrator account.</span>
                 </div>
               ) : (
                 <div className="space-y-1.5">
-                  <label className="block text-xs font-bold text-slate-700">
+                  <label className="block text-[12.5px] font-semibold text-[#030229]">
                     Reason for Deletion (Mandatory for Audit Trail) *
                   </label>
                   <input
@@ -1920,22 +1902,21 @@ export const UserSecurityHubPage: React.FC = () => {
                     value={deleteReason}
                     onChange={(e) => setDeleteReason(e.target.value)}
                     placeholder="e.g. Employee separation, account deprecated..."
-                    className="w-full px-3 py-2 border border-slate-300 rounded-lg text-xs focus:outline-blue-500 text-slate-800"
+                    className="w-full px-4 py-2.5 bg-[#F7F7F8] rounded-[10px] text-[13px] text-[#030229] border border-transparent focus:outline-none focus:bg-white focus:border-[#D11A2A]/40"
                   />
                 </div>
               )}
 
               <div className="flex items-center justify-end gap-2.5 pt-3 border-t border-slate-100">
-                <button
+                <SecondaryBtn
                   type="button"
                   onClick={() => {
                     setShowDeleteUserModal(false);
                     setDeleteTargetUser(null);
                   }}
-                  className="px-4 py-2 text-xs font-bold text-slate-600 hover:text-slate-800 transition"
                 >
                   Cancel
-                </button>
+                </SecondaryBtn>
                 <button
                   type="submit"
                   disabled={
@@ -1944,7 +1925,7 @@ export const UserSecurityHubPage: React.FC = () => {
                     deleteTargetUser.email.toLowerCase() === currentUser.email.toLowerCase() ||
                     !deleteReason.trim()
                   }
-                  className="px-5 py-2 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold shadow-xs transition disabled:opacity-40 flex items-center gap-1.5"
+                  className="px-5 py-2.5 rounded-[10px] bg-[#D11A2A] hover:bg-[#b51422] text-white text-[13px] font-semibold transition disabled:opacity-40 flex items-center gap-1.5"
                 >
                   <Trash2 className="w-3.5 h-3.5" />
                   {loading ? 'Deleting...' : 'Permanently Delete User'}
@@ -1959,25 +1940,27 @@ export const UserSecurityHubPage: React.FC = () => {
       {/* MODAL 4: ADD NEW ROLE MODAL                                          */}
       {/* ==================================================================== */}
       {showAddRoleModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 backdrop-blur-xs p-4">
-          <div className="bg-white rounded-2xl border border-slate-200 shadow-2xl w-full max-w-sm overflow-hidden animate-in fade-in zoom-in-95">
-            <div className="bg-[#0b2b52] px-6 py-4 text-white flex items-center justify-between">
-              <div className="flex items-center gap-2">
-                <Plus className="w-5 h-5 text-blue-400" />
-                <h3 className="font-bold text-sm">Add New Custom Role</h3>
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#030229]/35 backdrop-blur-xs p-4">
+          <div className="bg-white rounded-[20px] shadow-[0_24px_60px_rgba(3,2,41,0.16)] w-full max-w-sm overflow-hidden animate-in fade-in zoom-in-95">
+            <div className="px-7 pt-6 pb-4 flex items-center justify-between border-b border-slate-100">
+              <div className="flex items-center gap-3">
+                <div className="w-9 h-9 rounded-full bg-[#EFEFFF] text-[#605BFF] flex items-center justify-center">
+                  <Plus className="w-4 h-4" />
+                </div>
+                <h3 className="font-bold text-[17px] text-[#030229]">Add New Custom Role</h3>
               </div>
               <button
                 type="button"
                 onClick={() => setShowAddRoleModal(false)}
-                className="text-slate-400 hover:text-white"
+                className="w-8 h-8 rounded-full bg-[#F7F7F8] text-[#6E7191] hover:text-[#030229] flex items-center justify-center transition"
               >
-                <X className="w-5 h-5" />
+                <X className="w-4 h-4" />
               </button>
             </div>
 
-            <div className="p-6 space-y-4">
+            <div className="p-7 space-y-4">
               <div>
-                <label className="text-xs font-bold text-slate-700 block mb-1">
+                <label className="text-[12.5px] font-semibold text-[#030229] block mb-1.5">
                   Role Title / Name
                 </label>
                 <input
@@ -1985,29 +1968,27 @@ export const UserSecurityHubPage: React.FC = () => {
                   placeholder="e.g. QA Inspector or Line Incharge"
                   value={newRoleName}
                   onChange={(e) => setNewRoleName(e.target.value)}
-                  className="w-full px-3.5 py-2 border border-slate-300 rounded-lg text-xs font-bold text-slate-900 focus:outline-blue-500"
+                  className="w-full px-4 py-2.5 bg-[#F7F7F8] rounded-[10px] text-[13px] font-semibold text-[#030229] border border-transparent focus:outline-none focus:bg-white focus:border-[#605BFF]/40"
                 />
-                <span className="text-[10px] text-slate-400 mt-1 block">
+                <span className="text-[11px] text-[#9CA3AF] mt-1.5 block">
                   This role will be added as a configurable column in the permission matrix.
                 </span>
               </div>
 
               <div className="flex items-center justify-end gap-2.5 pt-3 border-t border-slate-100">
-                <button
+                <SecondaryBtn
                   type="button"
                   onClick={() => setShowAddRoleModal(false)}
-                  className="px-4 py-2 text-xs font-bold text-slate-600 hover:text-slate-800 transition"
                 >
                   Cancel
-                </button>
-                <button
+                </SecondaryBtn>
+                <PrimaryBtn
                   type="button"
                   onClick={handleAddNewRole}
                   disabled={loading || !newRoleName.trim()}
-                  className="px-5 py-2 rounded-lg bg-[#0b2b52] hover:bg-[#081e39] text-white text-xs font-bold shadow-xs transition disabled:opacity-40"
                 >
                   Create Role Column
-                </button>
+                </PrimaryBtn>
               </div>
             </div>
           </div>
@@ -2015,44 +1996,46 @@ export const UserSecurityHubPage: React.FC = () => {
       )}
 
       {/* ==================================================================== */}
-      {/* MODAL 5: ADVANCE PERMISSIONS MODAL (Download Label Copy & Export)     */}
+      {/* MODAL 5: ADVANCE PERMISSIONS MODAL                                   */}
       {/* ==================================================================== */}
       {showAdvanceModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 backdrop-blur-xs p-4">
-          <div className="bg-white rounded-2xl border border-slate-200 shadow-2xl w-full max-w-2xl overflow-hidden animate-in fade-in zoom-in-95">
-            <div className="bg-gradient-to-r from-indigo-900 to-blue-900 px-6 py-4 text-white flex items-center justify-between">
-              <div className="flex items-center gap-2">
-                <Shield className="w-5 h-5 text-indigo-300" />
-                <h3 className="font-bold text-sm">Advance Permissions — Label Data Export & Copy Controls</h3>
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#030229]/35 backdrop-blur-xs p-4">
+          <div className="bg-white rounded-[20px] shadow-[0_24px_60px_rgba(3,2,41,0.16)] w-full max-w-2xl overflow-hidden animate-in fade-in zoom-in-95">
+            <div className="px-7 pt-6 pb-4 flex items-center justify-between border-b border-slate-100">
+              <div className="flex items-center gap-3">
+                <div className="w-9 h-9 rounded-full bg-[#EFEFFF] text-[#605BFF] flex items-center justify-center">
+                  <Shield className="w-4 h-4" />
+                </div>
+                <h3 className="font-bold text-[17px] text-[#030229]">Advance Permissions — Label Export &amp; Copy Controls</h3>
               </div>
               <button
                 type="button"
                 onClick={() => setShowAdvanceModal(false)}
-                className="text-indigo-200 hover:text-white"
+                className="w-8 h-8 rounded-full bg-[#F7F7F8] text-[#6E7191] hover:text-[#030229] flex items-center justify-center transition"
               >
-                <X className="w-5 h-5" />
+                <X className="w-4 h-4" />
               </button>
             </div>
 
-            <div className="p-6 space-y-4">
-              <p className="text-xs text-slate-600">
+            <div className="p-7 space-y-4">
+              <p className="text-[12.5px] text-[#6E7191]">
                 Under US FDA 21 CFR Part 11 and GxP data integrity rules, downloading label digital proofs (PDF/image) and exporting raw label datasets (CSV/Excel) are high-privilege operations. Control which roles are authorized:
               </p>
 
-              <div className="border border-slate-200 rounded-xl overflow-hidden text-xs">
+              <div className="border border-slate-100 rounded-[14px] overflow-hidden text-xs">
                 <table className="w-full text-left border-collapse">
                   <thead>
-                    <tr className="bg-slate-100 text-slate-700 font-bold border-b border-slate-200">
-                      <th className="py-2.5 px-4 border-r border-slate-200">Role</th>
-                      <th className="py-2.5 px-4 border-r border-slate-200 text-center">
+                    <tr className="bg-[#F7F7FB] text-[#6E7191] font-semibold border-b border-slate-100">
+                      <th className="py-3 px-4">Role</th>
+                      <th className="py-3 px-4 text-center">
                         <div className="flex items-center justify-center gap-1.5">
-                          <Download className="w-3.5 h-3.5 text-blue-600" />
+                          <Download className="w-3.5 h-3.5 text-[#605BFF]" />
                           <span>Download Label Copy (PDF/Image)</span>
                         </div>
                       </th>
-                      <th className="py-2.5 px-4 text-center">
+                      <th className="py-3 px-4 text-center">
                         <div className="flex items-center justify-center gap-1.5">
-                          <FileSpreadsheet className="w-3.5 h-3.5 text-emerald-600" />
+                          <FileSpreadsheet className="w-3.5 h-3.5 text-[#2B9A58]" />
                           <span>Export Labels (CSV / Datasets)</span>
                         </div>
                       </th>
@@ -2062,11 +2045,11 @@ export const UserSecurityHubPage: React.FC = () => {
                     {roles.map(r => {
                       const adv = advancePermissions[r.name] || { can_download_label_copy: false, can_export_labels: false };
                       return (
-                        <tr key={r.name} className="border-b border-slate-100 hover:bg-slate-50 transition">
-                          <td className="py-3 px-4 font-bold text-[#0d3b75] border-r border-slate-100">
+                        <tr key={r.name} className="border-b border-slate-100 hover:bg-[#F7F7FB]/70 transition">
+                          <td className="py-3 px-4 font-bold text-[#030229]">
                             {r.name}
                           </td>
-                          <td className="py-3 px-4 text-center border-r border-slate-100">
+                          <td className="py-3 px-4 text-center">
                             <button
                               type="button"
                               onClick={() => {
@@ -2078,8 +2061,8 @@ export const UserSecurityHubPage: React.FC = () => {
                                   }
                                 }));
                               }}
-                              className={`w-4 h-4 rounded-xs border flex items-center justify-center mx-auto transition ${adv.can_download_label_copy
-                                  ? 'bg-blue-600 border-blue-600 text-white'
+                              className={`w-5 h-5 rounded-[6px] border flex items-center justify-center mx-auto transition ${adv.can_download_label_copy
+                                  ? 'bg-[#605BFF] border-[#605BFF] text-white'
                                   : 'border-slate-300 bg-white'
                                 }`}
                             >
@@ -2098,8 +2081,8 @@ export const UserSecurityHubPage: React.FC = () => {
                                   }
                                 }));
                               }}
-                              className={`w-4 h-4 rounded-xs border flex items-center justify-center mx-auto transition ${adv.can_export_labels
-                                  ? 'bg-emerald-600 border-emerald-600 text-white'
+                              className={`w-5 h-5 rounded-[6px] border flex items-center justify-center mx-auto transition ${adv.can_export_labels
+                                  ? 'bg-[#2B9A58] border-[#2B9A58] text-white'
                                   : 'border-slate-300 bg-white'
                                 }`}
                             >
@@ -2114,21 +2097,19 @@ export const UserSecurityHubPage: React.FC = () => {
               </div>
 
               <div className="flex items-center justify-end gap-2.5 pt-3 border-t border-slate-100">
-                <button
+                <SecondaryBtn
                   type="button"
                   onClick={() => setShowAdvanceModal(false)}
-                  className="px-4 py-2 text-xs font-bold text-slate-600 hover:text-slate-800 transition"
                 >
                   Cancel
-                </button>
-                <button
+                </SecondaryBtn>
+                <PrimaryBtn
                   type="button"
                   onClick={handleSaveAdvancePermissions}
                   disabled={loading}
-                  className="px-5 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold shadow-xs transition"
                 >
                   Save Advance Permissions
-                </button>
+                </PrimaryBtn>
               </div>
             </div>
           </div>

@@ -19,12 +19,7 @@ require_once __DIR__ . '/../../utils/audit_logger.php';
 require_once __DIR__ . '/../../middleware/auth.php';
 
 $pdo = getDbConnection();
-$user = authenticateRequest(false) ?? [
-    'id'              => 'usr_admin_harihar-265',
-    'name'            => 'Harihar Pharma Plant Admin',
-    'role'            => 'Admin',
-    'organization_id' => 'ORG-HARIHAR-265'
-];
+$user = authenticateRequest(true);
 
 // Resolve target organization
 $orgId = $user['organization_id'] ?? null;
@@ -43,7 +38,7 @@ if ($action === 'status' && $_SERVER['REQUEST_METHOD'] === 'GET') {
         $stmtSet->execute([':org_id' => $orgId]);
         $settings = $stmtSet->fetch(PDO::FETCH_ASSOC) ?: [];
 
-        $stmtLogs = $pdo->prepare("SELECT COUNT(*) FROM audit_logs WHERE organization_id = :org_id OR organization_id IS NULL");
+        $stmtLogs = $pdo->prepare("SELECT COUNT(*) FROM audit_logs WHERE organization_id = :org_id");
         $stmtLogs->execute([':org_id' => $orgId]);
         $totalLogs = (int)$stmtLogs->fetchColumn();
 
@@ -114,7 +109,7 @@ if ($action === 'backup_now') {
         $stmtTemplates->execute([':org_id' => $orgId]);
         $templates = $stmtTemplates->fetchAll(PDO::FETCH_ASSOC);
 
-        $stmtAudit = $pdo->prepare("SELECT * FROM audit_logs WHERE organization_id = :org_id OR organization_id IS NULL ORDER BY id DESC LIMIT 500");
+        $stmtAudit = $pdo->prepare("SELECT * FROM audit_logs WHERE organization_id = :org_id ORDER BY id DESC LIMIT 500");
         $stmtAudit->execute([':org_id' => $orgId]);
         $auditLogs = $stmtAudit->fetchAll(PDO::FETCH_ASSOC);
 

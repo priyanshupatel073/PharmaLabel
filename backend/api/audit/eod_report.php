@@ -16,10 +16,14 @@ require_once __DIR__ . '/../../utils/smtp_client.php';
 require_once __DIR__ . '/../../utils/audit_logger.php';
 require_once __DIR__ . '/../../middleware/auth.php';
 
-$user = authenticateRequest(false);
+$user = authenticateRequest(true);
 $pdo = getDbConnection();
 
-$orgId = $_GET['organization_id'] ?? ($user['organization_id'] ?? null);
+if (($user['role'] ?? '') !== 'SuperAdmin' && !empty($user['organization_id'])) {
+    $orgId = $user['organization_id'];
+} else {
+    $orgId = $_GET['organization_id'] ?? ($user['organization_id'] ?? null);
+}
 
 if (!$orgId) {
     sendError('Organization ID is required to generate EOD Audit Report.', 400);
@@ -178,8 +182,8 @@ try {
     </body>
     </html>';
 
-    // 5. Send Email via Hostinger SMTP
-    $smtpRes = sendSmtpEmail($adminEmail, 'Plant Administrator', $subject, $htmlContent);
+    // 5. Send Email via Hostinger SMTP (supports comma-separated team alert emails)
+    $smtpRes = sendMultiRecipientSmtpEmail($adminEmail, 'Plant Administrator', $subject, $htmlContent);
 
     // 6. Log report dispatch in audit logs
     logAuditTrail($pdo, 'EOD_AUDIT_REPORT_DISPATCHED', 'Regulatory', [

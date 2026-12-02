@@ -27,7 +27,7 @@ import {
 } from 'lucide-react';
 
 export const AuditTrailPage: React.FC = () => {
-  const { auditLogs, exportAuditTrailCsv, products, batches } = useApp();
+  const { auditLogs, exportAuditTrailCsv, products, batches, currentOrganization } = useApp();
 
   const [searchParams, setSearchParams] = useSearchParams();
   const [activeTab, setActiveTab] = useState<'all' | 'stats' | 'auth'>('all');
@@ -52,7 +52,11 @@ export const AuditTrailPage: React.FC = () => {
 
   useEffect(() => {
     let isMounted = true;
-    fetch('/api/audit/logs.php')
+    setServerLogs([]);
+    const orgId = currentOrganization?.id || 'ORG-HARIHAR-265';
+    const token = localStorage.getItem('pharmalabel_token') || localStorage.getItem('token') || '';
+    const headers: Record<string, string> = token ? { Authorization: `Bearer ${token}` } : {};
+    fetch(`/api/audit/logs.php?organization_id=${encodeURIComponent(orgId)}`, { headers })
       .then((res) => res.json())
       .then((json) => {
         if (isMounted && json.success && json.data) {
@@ -68,7 +72,7 @@ export const AuditTrailPage: React.FC = () => {
     return () => {
       isMounted = false;
     };
-  }, []);
+  }, [currentOrganization?.id]);
 
   // Merge client and server logs seamlessly, deduplicating by ID
   const allCombinedLogs = useMemo(() => {
@@ -177,7 +181,7 @@ export const AuditTrailPage: React.FC = () => {
     allCombinedLogs.forEach((l) => {
       const prodName = l.batchRef
         ? (batches.find((b) => b.batchNumber === l.batchRef)?.productName || l.batchRef)
-        : (products[0]?.name || 'Paracetamol Pure API (Fine Powder)');
+        : (products[0]?.name || '-');
 
       if (!productCountMap.has(prodName)) {
         productCountMap.set(prodName, { count: 0, uniqueSscc: 0, batches: new Set() });
@@ -289,16 +293,16 @@ export const AuditTrailPage: React.FC = () => {
   const hasActiveFilters = searchTerm || selectedModule !== 'ALL' || selectedUser !== 'ALL' || selectedOutcome !== 'ALL' || fromDate || toDate;
 
   const moduleColors: Record<string, string> = {
-    'Authentication': 'bg-purple-50 text-purple-800 border-purple-200',
-    'UserSecurity': 'bg-violet-50 text-violet-800 border-violet-200',
-    'Company Settings': 'bg-blue-50 text-blue-800 border-blue-200',
-    'Product Master': 'bg-teal-50 text-teal-800 border-teal-200',
-    'Batch Management': 'bg-indigo-50 text-indigo-800 border-indigo-200',
-    'Label Printing': 'bg-emerald-50 text-emerald-800 border-emerald-200',
-    'Label Generation': 'bg-emerald-50 text-emerald-800 border-emerald-200',
-    'Template Designer': 'bg-amber-50 text-amber-800 border-amber-200',
-    'Backup & Restore': 'bg-rose-50 text-rose-800 border-rose-200',
-    'Licensing': 'bg-cyan-50 text-cyan-800 border-cyan-200'
+    'Authentication': 'bg-[#EFEFFF] text-[#605BFF]',
+    'UserSecurity': 'bg-[#F4F3FF] text-[#605BFF]',
+    'Company Settings': 'bg-[#EEF4FF] text-[#3A7AFE]',
+    'Product Master': 'bg-[#E7F6EC] text-[#2B9A58]',
+    'Batch Management': 'bg-[#EEF4FF] text-[#3A7AFE]',
+    'Label Printing': 'bg-[#E7F6EC] text-[#2B9A58]',
+    'Label Generation': 'bg-[#E7F6EC] text-[#2B9A58]',
+    'Template Designer': 'bg-[#FFF8E7] text-[#D97706]',
+    'Backup & Restore': 'bg-[#FDECEC] text-[#D11A2A]',
+    'Licensing': 'bg-[#FFF1EC] text-[#FF8F6B]'
   };
 
   return (
@@ -323,21 +327,21 @@ export const AuditTrailPage: React.FC = () => {
         }
       />
 
-      {/* 3-Subtab Navigation Bar (PDF Pages 7, 24, 25) */}
-      <div className="flex items-center justify-between border-b border-slate-200">
-        <div className="flex gap-2">
+      {/* 3-Subtab Pill Navigation Bar */}
+      <div className="flex items-center justify-between flex-wrap gap-3">
+        <div className="inline-flex bg-[#F7F7F8] p-1 rounded-[12px] gap-1 flex-wrap shadow-[0_2px_10px_rgba(11,16,38,0.03)]">
           <button
             type="button"
             onClick={() => setActiveTab('all')}
-            className={`flex items-center gap-2 px-5 py-2.5 text-xs font-bold rounded-t-lg transition border-t border-l border-r ${
+            className={`flex items-center gap-2 px-4 py-2 text-[13px] font-semibold rounded-[10px] transition ${
               activeTab === 'all'
-                ? 'bg-white text-[#0d3b75] border-slate-200 border-b-white -mb-px shadow-xs'
-                : 'bg-transparent text-slate-500 border-transparent hover:text-slate-800'
+                ? 'bg-white text-[#030229] shadow-[0_4px_12px_rgba(11,16,38,0.06)]'
+                : 'text-[#6E7191] hover:text-[#030229]'
             }`}
           >
-            <History className="w-4 h-4 text-[#0088ff]" />
+            <History className={`w-4 h-4 ${activeTab === 'all' ? 'text-[#605BFF]' : ''}`} />
             Audit Log (All Actions)
-            <span className="ml-1.5 px-2 py-0.5 text-[10px] rounded-full bg-slate-100 text-slate-700 font-mono font-bold">
+            <span className="ml-1 px-2 py-0.5 text-[10.5px] rounded-full bg-[#F7F7F8] text-[#030229] font-mono font-bold">
               {filteredAllLogs.length}
             </span>
           </button>
@@ -345,15 +349,15 @@ export const AuditTrailPage: React.FC = () => {
           <button
             type="button"
             onClick={() => setActiveTab('stats')}
-            className={`flex items-center gap-2 px-5 py-2.5 text-xs font-bold rounded-t-lg transition border-t border-l border-r ${
+            className={`flex items-center gap-2 px-4 py-2 text-[13px] font-semibold rounded-[10px] transition ${
               activeTab === 'stats'
-                ? 'bg-white text-[#0d3b75] border-slate-200 border-b-white -mb-px shadow-xs'
-                : 'bg-transparent text-slate-500 border-transparent hover:text-slate-800'
+                ? 'bg-white text-[#030229] shadow-[0_4px_12px_rgba(11,16,38,0.06)]'
+                : 'text-[#6E7191] hover:text-[#030229]'
             }`}
           >
-            <BarChart3 className="w-4 h-4 text-[#0088ff]" />
+            <BarChart3 className={`w-4 h-4 ${activeTab === 'stats' ? 'text-[#605BFF]' : ''}`} />
             Statistics
-            <span className="ml-1.5 px-2 py-0.5 text-[10px] rounded-full bg-blue-50 text-blue-700 font-mono font-bold">
+            <span className="ml-1 px-2 py-0.5 text-[10.5px] rounded-full bg-[#EEF4FF] text-[#3A7AFE] font-mono font-bold">
               4 KPIs
             </span>
           </button>
@@ -361,33 +365,33 @@ export const AuditTrailPage: React.FC = () => {
           <button
             type="button"
             onClick={() => setActiveTab('auth')}
-            className={`flex items-center gap-2 px-5 py-2.5 text-xs font-bold rounded-t-lg transition border-t border-l border-r ${
+            className={`flex items-center gap-2 px-4 py-2 text-[13px] font-semibold rounded-[10px] transition ${
               activeTab === 'auth'
-                ? 'bg-white text-[#0d3b75] border-slate-200 border-b-white -mb-px shadow-xs'
-                : 'bg-transparent text-slate-500 border-transparent hover:text-slate-800'
+                ? 'bg-white text-[#030229] shadow-[0_4px_12px_rgba(11,16,38,0.06)]'
+                : 'text-[#6E7191] hover:text-[#030229]'
             }`}
           >
-            <UserCheck className="w-4 h-4 text-[#0088ff]" />
+            <UserCheck className={`w-4 h-4 ${activeTab === 'auth' ? 'text-[#605BFF]' : ''}`} />
             User Activity Log
-            <span className="ml-1.5 px-2 py-0.5 text-[10px] rounded-full bg-purple-50 text-purple-700 font-mono font-bold">
+            <span className="ml-1 px-2 py-0.5 text-[10.5px] rounded-full bg-[#EFEFFF] text-[#605BFF] font-mono font-bold">
               {userActivityLogs.length}
             </span>
           </button>
         </div>
 
-        <div className="hidden md:flex items-center gap-1.5 text-[11px] font-semibold text-emerald-700 bg-emerald-50 px-3 py-1 rounded-lg border border-emerald-200">
-          <ShieldCheck className="w-4 h-4 text-emerald-600 shrink-0" />
+        <div className="hidden md:flex items-center gap-2 text-[11.5px] font-semibold text-[#2B9A58] bg-[#E7F6EC] px-3.5 py-2 rounded-[10px]">
+          <ShieldCheck className="w-4 h-4 shrink-0" />
           <span>21 CFR Part 11 ALCOA+ Certified · Tamper-Evident Sequence</span>
         </div>
       </div>
 
       {/* Date Range & Parameterized Filter Bar */}
-      <Card className="!p-4 bg-white shadow-xs">
+      <Card className="!p-4">
         <div className="flex flex-col gap-3">
           <div className="flex flex-col lg:flex-row items-center gap-3">
             {/* Search Input */}
             <div className="relative flex-1 w-full">
-              <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
+              <Search className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-[#9CA3AF]" />
               <input
                 type="text"
                 value={searchTerm}
@@ -397,52 +401,52 @@ export const AuditTrailPage: React.FC = () => {
                     ? 'Search user, authentication event, workstation IP, or lockout detail...'
                     : 'Search action event, user, reason, batch ref, SSCC, workstation...'
                 }
-                className="w-full pl-9 pr-3 py-2 text-xs border border-slate-200 rounded-xl bg-slate-50 focus:outline-none focus:ring-2 focus:ring-blue-500/30 focus:border-blue-500 focus:bg-white"
+                className="w-full pl-10 pr-8 py-2.5 text-xs rounded-[10px] bg-[#F7F7F8] text-[#030229] placeholder:text-[#9CA3AF] border border-transparent focus:outline-none focus:bg-white focus:border-[#605BFF]/40 transition"
               />
               {searchTerm && (
                 <button
                   type="button"
                   onClick={() => setSearchTerm('')}
-                  className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600"
+                  className="absolute right-3 top-1/2 -translate-y-1/2 text-[#9CA3AF] hover:text-[#030229]"
                 >
                   <X className="w-3.5 h-3.5" />
                 </button>
               )}
             </div>
 
-            {/* Date Range From / To Inputs (PDF Pages 7, 23) */}
+            {/* Date Range From / To Inputs */}
             <div className="flex items-center gap-2 w-full lg:w-auto">
-              <div className="flex items-center gap-1.5 bg-slate-50 border border-slate-200 rounded-xl px-2.5 py-1.5">
-                <Calendar className="w-3.5 h-3.5 text-slate-400 shrink-0" />
-                <span className="text-[11px] font-bold text-slate-500">From:</span>
+              <div className="flex items-center gap-1.5 bg-[#F7F7F8] rounded-[10px] px-3 py-2">
+                <Calendar className="w-3.5 h-3.5 text-[#9CA3AF] shrink-0" />
+                <span className="text-[11px] font-bold text-[#6E7191]">From:</span>
                 <input
                   type="date"
                   value={fromDate}
                   onChange={(e) => setFromDate(e.target.value)}
-                  className="bg-transparent text-xs font-semibold text-slate-800 focus:outline-none"
+                  className="bg-transparent text-xs font-semibold text-[#030229] focus:outline-none"
                 />
               </div>
 
-              <div className="flex items-center gap-1.5 bg-slate-50 border border-slate-200 rounded-xl px-2.5 py-1.5">
-                <Calendar className="w-3.5 h-3.5 text-slate-400 shrink-0" />
-                <span className="text-[11px] font-bold text-slate-500">To:</span>
+              <div className="flex items-center gap-1.5 bg-[#F7F7F8] rounded-[10px] px-3 py-2">
+                <Calendar className="w-3.5 h-3.5 text-[#9CA3AF] shrink-0" />
+                <span className="text-[11px] font-bold text-[#6E7191]">To:</span>
                 <input
                   type="date"
                   value={toDate}
                   onChange={(e) => setToDate(e.target.value)}
-                  className="bg-transparent text-xs font-semibold text-slate-800 focus:outline-none"
+                  className="bg-transparent text-xs font-semibold text-[#030229] focus:outline-none"
                 />
               </div>
             </div>
 
-            {/* Module Filter (Only in All Actions Tab) */}
+            {/* Module Filter */}
             {activeTab === 'all' && (
               <div className="flex items-center gap-2 w-full lg:w-auto shrink-0">
-                <Filter className="w-3.5 h-3.5 text-slate-400" />
+                <Filter className="w-3.5 h-3.5 text-[#6E7191]" />
                 <select
                   value={selectedModule}
                   onChange={(e) => setSelectedModule(e.target.value)}
-                  className="w-full lg:w-auto px-3 py-2 text-xs border border-slate-200 rounded-xl bg-slate-50 focus:outline-none focus:ring-2 focus:ring-blue-500/30 focus:border-blue-500 font-medium"
+                  className="w-full lg:w-auto px-3.5 py-2.5 text-xs rounded-[10px] bg-[#F7F7F8] text-[#030229] border border-transparent focus:outline-none focus:bg-white focus:border-[#605BFF]/40 font-semibold"
                 >
                   <option value="ALL">All Modules</option>
                   {modules.map((m) => (
@@ -459,7 +463,7 @@ export const AuditTrailPage: React.FC = () => {
               <select
                 value={selectedUser}
                 onChange={(e) => setSelectedUser(e.target.value)}
-                className="w-full lg:w-auto px-3 py-2 text-xs border border-slate-200 rounded-xl bg-slate-50 focus:outline-none focus:ring-2 focus:ring-blue-500/30 focus:border-blue-500 font-medium"
+                className="w-full lg:w-auto px-3.5 py-2.5 text-xs rounded-[10px] bg-[#F7F7F8] text-[#030229] border border-transparent focus:outline-none focus:bg-white focus:border-[#605BFF]/40 font-semibold"
               >
                 <option value="ALL">All Users</option>
                 {users.map((u) => (
@@ -475,7 +479,7 @@ export const AuditTrailPage: React.FC = () => {
               <select
                 value={selectedOutcome}
                 onChange={(e) => setSelectedOutcome(e.target.value)}
-                className="w-full lg:w-auto px-3 py-2 text-xs border border-slate-200 rounded-xl bg-slate-50 focus:outline-none focus:ring-2 focus:ring-blue-500/30 focus:border-blue-500 font-medium"
+                className="w-full lg:w-auto px-3.5 py-2.5 text-xs rounded-[10px] bg-[#F7F7F8] text-[#030229] border border-transparent focus:outline-none focus:bg-white focus:border-[#605BFF]/40 font-semibold"
               >
                 <option value="ALL">All Outcomes</option>
                 <option value="SUCCESS">SUCCESS only</option>
@@ -485,36 +489,36 @@ export const AuditTrailPage: React.FC = () => {
           </div>
 
           {/* Quick Date Presets Row & Reset */}
-          <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-100 text-xs">
-            <div className="flex items-center gap-1.5 flex-wrap">
-              <span className="text-[11px] font-bold text-slate-400 uppercase tracking-wider mr-1">
+          <div className="flex flex-wrap items-center justify-between gap-2 pt-2.5 border-t border-slate-100 text-xs">
+            <div className="flex items-center gap-2 flex-wrap">
+              <span className="text-[11px] font-bold text-[#9CA3AF] uppercase tracking-wider mr-1">
                 Quick Ranges:
               </span>
               <button
                 type="button"
                 onClick={() => handleDatePreset('today')}
-                className="px-2.5 py-1 text-[11px] font-semibold rounded-lg bg-slate-100 text-slate-700 hover:bg-slate-200 transition"
+                className="px-3 py-1 text-[11px] font-semibold rounded-[8px] bg-[#F7F7F8] text-[#030229] hover:bg-[#EFEFFF] hover:text-[#605BFF] transition"
               >
                 Today
               </button>
               <button
                 type="button"
                 onClick={() => handleDatePreset('7days')}
-                className="px-2.5 py-1 text-[11px] font-semibold rounded-lg bg-slate-100 text-slate-700 hover:bg-slate-200 transition"
+                className="px-3 py-1 text-[11px] font-semibold rounded-[8px] bg-[#F7F7F8] text-[#030229] hover:bg-[#EFEFFF] hover:text-[#605BFF] transition"
               >
                 Last 7 Days
               </button>
               <button
                 type="button"
                 onClick={() => handleDatePreset('30days')}
-                className="px-2.5 py-1 text-[11px] font-semibold rounded-lg bg-slate-100 text-slate-700 hover:bg-slate-200 transition"
+                className="px-3 py-1 text-[11px] font-semibold rounded-[8px] bg-[#F7F7F8] text-[#030229] hover:bg-[#EFEFFF] hover:text-[#605BFF] transition"
               >
                 Last 30 Days
               </button>
               <button
                 type="button"
                 onClick={() => handleDatePreset('all')}
-                className="px-2.5 py-1 text-[11px] font-semibold rounded-lg bg-slate-100 text-slate-700 hover:bg-slate-200 transition"
+                className="px-3 py-1 text-[11px] font-semibold rounded-[8px] bg-[#F7F7F8] text-[#030229] hover:bg-[#EFEFFF] hover:text-[#605BFF] transition"
               >
                 All Time
               </button>
@@ -524,7 +528,7 @@ export const AuditTrailPage: React.FC = () => {
               <button
                 type="button"
                 onClick={clearAllFilters}
-                className="flex items-center gap-1 text-[11px] font-bold text-rose-600 hover:text-rose-800 transition"
+                className="flex items-center gap-1.5 text-[11.5px] font-bold text-[#D11A2A] hover:underline transition"
               >
                 <RotateCcw className="w-3 h-3" />
                 Clear All Filters
@@ -538,27 +542,27 @@ export const AuditTrailPage: React.FC = () => {
       {/* SUB-TAB 1: AUDIT LOG (ALL ACTIONS) */}
       {/* ========================================================================= */}
       {activeTab === 'all' && (
-        <Card noPad className="shadow-xs overflow-hidden">
+        <Card noPad className="overflow-hidden">
           <div className="overflow-x-auto">
             <table className="w-full text-left text-xs">
-              <thead className="bg-[#0b2b52] text-white font-bold uppercase tracking-wider text-[10px]">
+              <thead className="bg-[#F7F7FB] text-[#6E7191] font-semibold text-[11px] border-b border-slate-100">
                 <tr>
-                  <th className="px-4 py-3 whitespace-nowrap">Date & Time (IST)</th>
-                  <th className="px-4 py-3">Workstation / Terminal</th>
-                  <th className="px-4 py-3">User & Role</th>
-                  <th className="px-4 py-3">Action Event</th>
-                  <th className="px-3 py-3">Module</th>
-                  <th className="px-4 py-3">Batch / SSCC Ref</th>
-                  <th className="px-4 py-3">Delta (Before → After)</th>
-                  <th className="px-4 py-3">Mandatory Reason</th>
-                  <th className="px-3 py-3 text-center">Outcome</th>
-                  <th className="px-3 py-3 text-center">Inspect</th>
+                  <th className="px-5 py-3.5 whitespace-nowrap">Date &amp; Time (IST)</th>
+                  <th className="px-4 py-3.5">Workstation / Terminal</th>
+                  <th className="px-4 py-3.5">User &amp; Role</th>
+                  <th className="px-4 py-3.5">Action Event</th>
+                  <th className="px-3 py-3.5">Module</th>
+                  <th className="px-4 py-3.5">Batch / SSCC Ref</th>
+                  <th className="px-4 py-3.5">Delta (Before → After)</th>
+                  <th className="px-4 py-3.5">Mandatory Reason</th>
+                  <th className="px-3 py-3.5 text-center">Outcome</th>
+                  <th className="px-4 py-3.5 text-center">Inspect</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100">
+              <tbody className="divide-y divide-slate-100/80">
                 {filteredAllLogs.length === 0 ? (
                   <tr>
-                    <td colSpan={10} className="px-5 py-12 text-center text-slate-500 font-medium italic">
+                    <td colSpan={10} className="px-5 py-12 text-center text-[#9CA3AF] font-medium">
                       No audit records match the selected date range or search filters.
                     </td>
                   </tr>
@@ -569,50 +573,50 @@ export const AuditTrailPage: React.FC = () => {
                     const timePart = parts.slice(1).join(' ');
 
                     return (
-                      <tr key={log.id} className="hover:bg-blue-50/40 transition">
+                      <tr key={log.id} className="hover:bg-[#F7F7FB]/80 transition">
                         {/* Timestamp */}
-                        <td className="px-4 py-3 whitespace-nowrap">
-                          <div className="font-mono text-xs font-bold text-slate-900 tracking-tight flex items-center gap-1.5">
-                            <Calendar className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+                        <td className="px-5 py-3.5 whitespace-nowrap">
+                          <div className="font-mono text-xs font-bold text-[#030229] flex items-center gap-1.5">
+                            <Calendar className="w-3.5 h-3.5 text-[#9CA3AF] shrink-0" />
                             <span>{datePart}</span>
                           </div>
                           {timePart && (
-                            <div className="font-mono text-[11px] font-semibold text-slate-500 mt-1 flex items-center gap-1.5">
-                              <Clock className="w-3 h-3 text-blue-500 shrink-0" />
-                              <span className="text-slate-700 font-bold">{timePart}</span>
+                            <div className="font-mono text-[11px] font-medium text-[#6E7191] mt-1 flex items-center gap-1.5">
+                              <Clock className="w-3 h-3 text-[#605BFF] shrink-0" />
+                              <span className="text-[#030229] font-semibold">{timePart}</span>
                             </div>
                           )}
                         </td>
 
-                        {/* Workstation (PDF Pages 7, 23, 25) */}
-                        <td className="px-4 py-3 whitespace-nowrap">
-                          <div className="flex items-center gap-1.5 font-mono text-[11px] font-bold text-slate-800">
-                            <Server className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+                        {/* Workstation */}
+                        <td className="px-4 py-3.5 whitespace-nowrap">
+                          <div className="flex items-center gap-1.5 font-mono text-[11px] font-semibold text-[#030229]">
+                            <Server className="w-3.5 h-3.5 text-[#9CA3AF] shrink-0" />
                             <span>{log.workstation || 'WS-LINE02-PACKAGING (127.0.0.1)'}</span>
                           </div>
-                          <div className="text-[10px] text-slate-400 font-sans mt-0.5">Terminal ID: {log.id.slice(0, 8)}</div>
+                          <div className="text-[10px] text-[#9CA3AF] font-sans mt-0.5">Terminal ID: {log.id.slice(0, 8)}</div>
                         </td>
 
                         {/* User / Role */}
-                        <td className="px-4 py-3 whitespace-nowrap">
-                          <div className="font-bold text-slate-900 text-xs">{log.userName}</div>
-                          <span className="inline-block mt-0.5 px-1.5 py-0.5 text-[10px] rounded font-mono font-bold bg-slate-100 text-slate-700 border border-slate-200">
+                        <td className="px-4 py-3.5 whitespace-nowrap">
+                          <div className="font-bold text-[#030229] text-xs">{log.userName}</div>
+                          <span className="inline-block mt-1 px-2 py-0.5 text-[10px] rounded-full font-semibold bg-[#F7F7F8] text-[#6E7191]">
                             {log.userRole}
                           </span>
                         </td>
 
                         {/* Action Event */}
-                        <td className="px-4 py-3 font-mono font-black text-xs text-slate-900 whitespace-nowrap">
-                          <span className="bg-slate-100 px-2 py-0.5 rounded border border-slate-200 text-slate-900">
+                        <td className="px-4 py-3.5 font-mono font-bold text-[11.5px] text-[#030229] whitespace-nowrap">
+                          <span className="bg-[#F7F7F8] px-2.5 py-1 rounded-[8px] text-[#030229]">
                             {log.action}
                           </span>
                         </td>
 
                         {/* Module */}
-                        <td className="px-3 py-3 whitespace-nowrap">
+                        <td className="px-3 py-3.5 whitespace-nowrap">
                           <span
-                            className={`inline-block px-2.5 py-0.5 rounded-full text-[10px] font-bold border ${
-                              moduleColors[log.module] || 'bg-slate-100 text-slate-700 border-slate-200'
+                            className={`inline-block px-2.5 py-1 rounded-full text-[10.5px] font-semibold ${
+                              moduleColors[log.module] || 'bg-[#F7F7F8] text-[#6E7191]'
                             }`}
                           >
                             {log.module}
@@ -620,61 +624,61 @@ export const AuditTrailPage: React.FC = () => {
                         </td>
 
                         {/* Batch / SSCC */}
-                        <td className="px-4 py-3 font-mono text-xs">
-                          {log.batchRef && <div className="font-bold text-slate-900">{log.batchRef}</div>}
-                          {log.drumRef && <div className="text-slate-600 font-medium text-[11px]">Drum #{log.drumRef}</div>}
+                        <td className="px-4 py-3.5 font-mono text-xs">
+                          {log.batchRef && <div className="font-bold text-[#030229]">{log.batchRef}</div>}
+                          {log.drumRef && <div className="text-[#6E7191] font-medium text-[11px]">Drum #{log.drumRef}</div>}
                           {log.sscc && (
-                            <div className="text-[10px] font-bold text-emerald-800 bg-emerald-50 px-1.5 py-0.5 rounded border border-emerald-200 inline-block mt-0.5 truncate max-w-[170px]" title={log.sscc}>
+                            <div className="text-[10.5px] font-semibold text-[#2B9A58] bg-[#E7F6EC] px-2 py-0.5 rounded-[6px] inline-block mt-1 truncate max-w-[170px]" title={log.sscc}>
                               {log.sscc}
                             </div>
                           )}
-                          {!log.batchRef && !log.sscc && <span className="text-slate-400 font-bold">—</span>}
+                          {!log.batchRef && !log.sscc && <span className="text-[#9CA3AF]">—</span>}
                         </td>
 
                         {/* Change Delta */}
-                        <td className="px-4 py-3 max-w-xs font-sans text-xs">
+                        <td className="px-4 py-3.5 max-w-xs font-sans text-xs">
                           {log.oldValue && (
-                            <div className="text-rose-600 line-through text-[11px] font-mono truncate" title={log.oldValue}>
+                            <div className="text-[#D11A2A] line-through text-[11px] font-mono truncate" title={log.oldValue}>
                               {log.oldValue}
                             </div>
                           )}
                           {log.newValue && (
-                            <div className="text-slate-900 font-bold text-[11px] font-mono truncate" title={log.newValue}>
+                            <div className="text-[#030229] font-semibold text-[11px] font-mono truncate" title={log.newValue}>
                               {log.newValue}
                             </div>
                           )}
-                          {!log.oldValue && !log.newValue && <span className="text-slate-400 font-bold">—</span>}
+                          {!log.oldValue && !log.newValue && <span className="text-[#9CA3AF]">—</span>}
                         </td>
 
                         {/* Mandatory Reason */}
-                        <td className="px-4 py-3 font-sans text-xs italic text-slate-700 font-medium max-w-xs">
-                          {log.reason || <span className="text-slate-400 not-italic font-bold">—</span>}
+                        <td className="px-4 py-3.5 font-sans text-xs italic text-[#6E7191] max-w-xs">
+                          {log.reason || <span className="text-[#9CA3AF] not-italic">—</span>}
                         </td>
 
                         {/* Outcome */}
-                        <td className="px-3 py-3 text-center whitespace-nowrap">
+                        <td className="px-3 py-3.5 text-center whitespace-nowrap">
                           <span
-                            className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-black border ${
+                            className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[10.5px] font-bold ${
                               log.outcome === 'SUCCESS'
-                                ? 'bg-emerald-50 text-emerald-800 border-emerald-300'
-                                : 'bg-rose-50 text-rose-800 border-rose-300'
+                                ? 'bg-[#E7F6EC] text-[#2B9A58]'
+                                : 'bg-[#FDECEC] text-[#D11A2A]'
                             }`}
                           >
                             {log.outcome === 'SUCCESS' ? (
-                              <CheckCircle2 className="w-3 h-3 text-emerald-600" />
+                              <CheckCircle2 className="w-3 h-3" />
                             ) : (
-                              <XCircle className="w-3 h-3 text-rose-600" />
+                              <XCircle className="w-3 h-3" />
                             )}
                             {log.outcome}
                           </span>
                         </td>
 
                         {/* Inspect Details */}
-                        <td className="px-3 py-3 text-center">
+                        <td className="px-4 py-3.5 text-center">
                           <button
                             type="button"
                             onClick={() => setInspectedLog(log)}
-                            className="p-1 text-slate-400 hover:text-blue-600 hover:bg-blue-50 rounded-lg transition"
+                            className="p-2 text-[#6E7191] hover:text-[#605BFF] hover:bg-[#EFEFFF] rounded-[8px] transition"
                             title="Inspect 21 CFR Part 11 ALCOA+ Audit Record"
                           >
                             <Eye className="w-4 h-4" />
@@ -689,12 +693,12 @@ export const AuditTrailPage: React.FC = () => {
           </div>
 
           {/* Footer Bar */}
-          <div className="px-5 py-3 border-t border-slate-100 bg-slate-50 flex flex-col sm:flex-row items-center justify-between gap-2">
-            <span className="text-[11px] text-slate-600">
-              Showing <strong>{filteredAllLogs.length}</strong> of <strong>{allCombinedLogs.length}</strong> verified compliance records
+          <div className="px-6 py-3.5 border-t border-slate-100 bg-[#F7F7FB] flex flex-col sm:flex-row items-center justify-between gap-2">
+            <span className="text-xs text-[#6E7191]">
+              Showing <strong className="text-[#030229]">{filteredAllLogs.length}</strong> of <strong className="text-[#030229]">{allCombinedLogs.length}</strong> verified compliance records
             </span>
             <div className="flex items-center gap-2">
-              <span className="text-[11px] text-slate-500 font-mono">
+              <span className="text-[11px] text-[#605BFF] font-semibold font-mono">
                 Cryptographic Signature: SHA-256 HMAC Active
               </span>
             </div>
@@ -703,103 +707,79 @@ export const AuditTrailPage: React.FC = () => {
       )}
 
       {/* ========================================================================= */}
-      {/* SUB-TAB 2: STATISTICS (PDF Page 24) */}
+      {/* SUB-TAB 2: STATISTICS */}
       {/* ========================================================================= */}
       {activeTab === 'stats' && (
         <div className="space-y-6">
-          {/* 4 Primary KPI Header Cards (PDF Page 24) */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-            {/* KPI 1: Unique Labels */}
-            <Card className="!p-5 bg-gradient-to-br from-blue-50/60 to-white border-blue-200">
-              <div className="flex items-start justify-between">
-                <div>
-                  <div className="text-[11px] font-bold uppercase tracking-wider text-blue-700">
-                    Unique Labels
-                  </div>
-                  <div className="text-3xl font-black text-slate-900 mt-1 font-mono">
-                    {stats.uniqueLabelsCount.toLocaleString()}
-                  </div>
-                  <div className="text-xs text-slate-500 font-medium mt-1">
-                    Serialized GS1 SSCC-18 Drums
-                  </div>
+          {/* 4 Primary KPI Header Cards */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+            {/* KPI 1 */}
+            <Card className="flex items-center gap-4">
+              <div className="w-14 h-14 rounded-full bg-[#EEF4FF] text-[#3A7AFE] flex items-center justify-center shrink-0">
+                <Barcode className="w-6 h-6" />
+              </div>
+              <div className="min-w-0">
+                <div className="text-[22px] font-bold text-[#030229] font-mono leading-tight">
+                  {stats.uniqueLabelsCount.toLocaleString()}
                 </div>
-                <div className="w-10 h-10 rounded-xl bg-blue-600 text-white flex items-center justify-center shadow-sm">
-                  <Barcode className="w-5 h-5" />
-                </div>
+                <div className="text-[13px] text-[#6E7191] font-medium">Unique Labels</div>
+                <div className="text-[11px] text-[#9CA3AF] truncate">Serialized GS1 SSCC-18</div>
               </div>
             </Card>
 
-            {/* KPI 2: Total Prints */}
-            <Card className="!p-5 bg-gradient-to-br from-emerald-50/60 to-white border-emerald-200">
-              <div className="flex items-start justify-between">
-                <div>
-                  <div className="text-[11px] font-bold uppercase tracking-wider text-emerald-700">
-                    Total Prints
-                  </div>
-                  <div className="text-3xl font-black text-slate-900 mt-1 font-mono">
-                    {stats.totalPrintsCount.toLocaleString()}
-                  </div>
-                  <div className="text-xs text-slate-500 font-medium mt-1">
-                    Label Print Execution Runs
-                  </div>
+            {/* KPI 2 */}
+            <Card className="flex items-center gap-4">
+              <div className="w-14 h-14 rounded-full bg-[#E7F6EC] text-[#2B9A58] flex items-center justify-center shrink-0">
+                <Printer className="w-6 h-6" />
+              </div>
+              <div className="min-w-0">
+                <div className="text-[22px] font-bold text-[#030229] font-mono leading-tight">
+                  {stats.totalPrintsCount.toLocaleString()}
                 </div>
-                <div className="w-10 h-10 rounded-xl bg-emerald-600 text-white flex items-center justify-center shadow-sm">
-                  <Printer className="w-5 h-5" />
-                </div>
+                <div className="text-[13px] text-[#6E7191] font-medium">Total Prints</div>
+                <div className="text-[11px] text-[#9CA3AF] truncate">Label Print Runs</div>
               </div>
             </Card>
 
-            {/* KPI 3: Reprinted Labels */}
-            <Card className="!p-5 bg-gradient-to-br from-amber-50/60 to-white border-amber-200">
-              <div className="flex items-start justify-between">
-                <div>
-                  <div className="text-[11px] font-bold uppercase tracking-wider text-amber-700 flex items-center gap-1">
-                    <span>Reprinted</span>
-                    <span className="px-1.5 py-0.2 rounded text-[9px] font-bold bg-amber-200 text-amber-900">
-                      GxP Alert
-                    </span>
-                  </div>
-                  <div className="text-3xl font-black text-amber-900 mt-1 font-mono">
-                    {stats.reprintsCount.toLocaleString()}
-                  </div>
-                  <div className="text-xs text-slate-500 font-medium mt-1">
-                    QA-Supervised Reprints Logged
-                  </div>
+            {/* KPI 3 */}
+            <Card className="flex items-center gap-4">
+              <div className="w-14 h-14 rounded-full bg-[#FFF8E7] text-[#D97706] flex items-center justify-center shrink-0">
+                <RotateCcw className="w-6 h-6" />
+              </div>
+              <div className="min-w-0">
+                <div className="text-[22px] font-bold text-[#030229] font-mono leading-tight">
+                  {stats.reprintsCount.toLocaleString()}
                 </div>
-                <div className="w-10 h-10 rounded-xl bg-amber-500 text-white flex items-center justify-center shadow-sm">
-                  <RotateCcw className="w-5 h-5" />
+                <div className="text-[13px] text-[#6E7191] font-medium flex items-center gap-1.5">
+                  <span>Reprinted</span>
+                  <span className="px-1.5 py-0.5 rounded-full text-[9.5px] font-bold bg-[#FFF8E7] text-[#D97706]">GxP</span>
                 </div>
+                <div className="text-[11px] text-[#9CA3AF] truncate">QA-Supervised Reprints</div>
               </div>
             </Card>
 
-            {/* KPI 4: Audit Entries */}
-            <Card className="!p-5 bg-gradient-to-br from-purple-50/60 to-white border-purple-200">
-              <div className="flex items-start justify-between">
-                <div>
-                  <div className="text-[11px] font-bold uppercase tracking-wider text-purple-700">
-                    Audit Entries
-                  </div>
-                  <div className="text-3xl font-black text-slate-900 mt-1 font-mono">
-                    {stats.totalAuditEntries.toLocaleString()}
-                  </div>
-                  <div className="text-xs text-slate-500 font-medium mt-1">
-                    Immutable Compliance Records
-                  </div>
+            {/* KPI 4 */}
+            <Card className="flex items-center gap-4">
+              <div className="w-14 h-14 rounded-full bg-[#EFEFFF] text-[#605BFF] flex items-center justify-center shrink-0">
+                <ShieldCheck className="w-6 h-6" />
+              </div>
+              <div className="min-w-0">
+                <div className="text-[22px] font-bold text-[#030229] font-mono leading-tight">
+                  {stats.totalAuditEntries.toLocaleString()}
                 </div>
-                <div className="w-10 h-10 rounded-xl bg-purple-600 text-white flex items-center justify-center shadow-sm">
-                  <ShieldCheck className="w-5 h-5" />
-                </div>
+                <div className="text-[13px] text-[#6E7191] font-medium">Audit Entries</div>
+                <div className="text-[11px] text-[#9CA3AF] truncate">Immutable Records</div>
               </div>
             </Card>
           </div>
 
-          {/* Breakdown Section: Top Products & Action Breakdown by User */}
+          {/* Breakdown Section */}
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-            {/* Top Products Breakdown (PDF Page 24) */}
+            {/* Top Products Breakdown */}
             <Card>
-              <div className="mb-4">
-                <h3 className="font-bold text-slate-900 text-sm">Top Products by Serialization Volume</h3>
-                <p className="text-xs text-slate-500">Aggregate drum label serialization distribution</p>
+              <div className="mb-5">
+                <h3 className="font-bold text-[#030229] text-[15px]">Top Products by Serialization Volume</h3>
+                <p className="text-xs text-[#6E7191]">Aggregate drum label serialization distribution</p>
               </div>
               <div className="space-y-4">
                 {stats.topProducts.map((p, idx) => {
@@ -807,22 +787,22 @@ export const AuditTrailPage: React.FC = () => {
                   const pct = Math.round((p.actions / maxVal) * 100);
 
                   return (
-                    <div key={p.name} className="space-y-1.5">
+                    <div key={p.name} className="space-y-2">
                       <div className="flex items-center justify-between text-xs">
-                        <div className="flex items-center gap-2">
-                          <span className="w-5 h-5 rounded-full bg-slate-100 text-slate-700 font-mono font-bold flex items-center justify-center text-[10px]">
+                        <div className="flex items-center gap-2.5">
+                          <span className="w-6 h-6 rounded-full bg-[#EFEFFF] text-[#605BFF] font-mono font-bold flex items-center justify-center text-[11px]">
                             {idx + 1}
                           </span>
-                          <span className="font-bold text-slate-900">{p.name}</span>
+                          <span className="font-bold text-[#030229]">{p.name}</span>
                         </div>
                         <div className="text-right">
-                          <span className="font-mono font-bold text-blue-900">{p.actions} actions</span>
-                          <span className="text-[11px] text-slate-500 ml-2">({p.uniqueLabels} unique SSCCs)</span>
+                          <span className="font-mono font-bold text-[#605BFF]">{p.actions} actions</span>
+                          <span className="text-[11px] text-[#6E7191] ml-2">({p.uniqueLabels} unique SSCCs)</span>
                         </div>
                       </div>
-                      <div className="w-full h-2 rounded-full bg-slate-100 overflow-hidden">
+                      <div className="w-full h-2 rounded-full bg-[#F7F7F8] overflow-hidden">
                         <div
-                          className="h-full rounded-full bg-blue-600 transition-all duration-500"
+                          className="h-full rounded-full bg-[#605BFF] transition-all duration-500"
                           style={{ width: `${pct}%` }}
                         />
                       </div>
@@ -832,42 +812,42 @@ export const AuditTrailPage: React.FC = () => {
               </div>
             </Card>
 
-            {/* Action Breakdown by User (PDF Page 24) */}
+            {/* Action Breakdown by User */}
             <Card>
-              <div className="mb-4">
-                <h3 className="font-bold text-slate-900 text-sm">Operational Actions Breakdown by User</h3>
-                <p className="text-xs text-slate-500">Cross-role activity distribution across packaging & QA shifts</p>
+              <div className="mb-5">
+                <h3 className="font-bold text-[#030229] text-[15px]">Operational Actions Breakdown by User</h3>
+                <p className="text-xs text-[#6E7191]">Cross-role activity distribution across packaging &amp; QA shifts</p>
               </div>
               <div className="overflow-x-auto">
                 <table className="w-full text-left text-xs">
-                  <thead className="bg-slate-50 border-b border-slate-200 text-slate-600 font-bold uppercase text-[10px]">
+                  <thead className="bg-[#F7F7FB] text-[#6E7191] font-semibold text-[11px]">
                     <tr>
-                      <th className="py-2.5 px-3">User & Role</th>
-                      <th className="py-2.5 px-2 text-center">Total</th>
-                      <th className="py-2.5 px-2 text-center">Prints</th>
-                      <th className="py-2.5 px-2 text-center">Security</th>
-                      <th className="py-2.5 px-3 text-right">Last Active</th>
+                      <th className="py-3 px-3 rounded-l-[8px]">User &amp; Role</th>
+                      <th className="py-3 px-2 text-center">Total</th>
+                      <th className="py-3 px-2 text-center">Prints</th>
+                      <th className="py-3 px-2 text-center">Security</th>
+                      <th className="py-3 px-3 text-right rounded-r-[8px]">Last Active</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-100">
                     {stats.userBreakdown.slice(0, 6).map((u) => (
-                      <tr key={u.name} className="hover:bg-slate-50/60">
-                        <td className="py-2 px-3">
-                          <div className="font-bold text-slate-900">{u.name}</div>
-                          <span className="inline-block px-1.5 py-0.2 rounded text-[10px] font-mono font-bold bg-slate-100 text-slate-600">
+                      <tr key={u.name} className="hover:bg-[#F7F7FB]/80">
+                        <td className="py-3 px-3">
+                          <div className="font-bold text-[#030229]">{u.name}</div>
+                          <span className="inline-block mt-0.5 px-2 py-0.5 rounded-full text-[10px] font-mono font-semibold bg-[#F7F7F8] text-[#6E7191]">
                             {u.role}
                           </span>
                         </td>
-                        <td className="py-2 px-2 text-center font-mono font-bold text-blue-900">
+                        <td className="py-3 px-2 text-center font-mono font-bold text-[#605BFF]">
                           {u.total}
                         </td>
-                        <td className="py-2 px-2 text-center font-mono font-bold text-emerald-700">
+                        <td className="py-3 px-2 text-center font-mono font-bold text-[#2B9A58]">
                           {u.prints}
                         </td>
-                        <td className="py-2 px-2 text-center font-mono font-bold text-purple-700">
+                        <td className="py-3 px-2 text-center font-mono font-bold text-[#D97706]">
                           {u.security}
                         </td>
-                        <td className="py-2 px-3 text-right font-mono text-[11px] text-slate-500 whitespace-nowrap">
+                        <td className="py-3 px-3 text-right font-mono text-[11px] text-[#6E7191] whitespace-nowrap">
                           {u.lastActive ? u.lastActive.slice(0, 16) : 'Active'}
                         </td>
                       </tr>
@@ -881,19 +861,19 @@ export const AuditTrailPage: React.FC = () => {
           {/* Module Distribution & ALCOA+ Certification */}
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
             <Card className="lg:col-span-2">
-              <div className="mb-4">
-                <h3 className="font-bold text-slate-900 text-sm">Activity Distribution by Module</h3>
-                <p className="text-xs text-slate-500">System module invocation frequency</p>
+              <div className="mb-5">
+                <h3 className="font-bold text-[#030229] text-[15px]">Activity Distribution by Module</h3>
+                <p className="text-xs text-[#6E7191]">System module invocation frequency</p>
               </div>
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
                 {stats.moduleDistribution.map((m) => (
-                  <div key={m.module} className="p-3 rounded-xl border border-slate-200 bg-slate-50/60 flex items-center justify-between">
+                  <div key={m.module} className="p-4 rounded-[14px] bg-[#F7F7FB] flex items-center justify-between">
                     <div>
-                      <div className="font-bold text-xs text-slate-900">{m.module}</div>
-                      <div className="text-[11px] text-slate-500 font-mono mt-0.5">{m.count} events logged</div>
+                      <div className="font-bold text-[13px] text-[#030229]">{m.module}</div>
+                      <div className="text-[11.5px] text-[#6E7191] font-mono mt-0.5">{m.count} events logged</div>
                     </div>
                     <div className="text-right">
-                      <span className="text-sm font-black text-blue-900 font-mono">{m.percentage}%</span>
+                      <span className="text-sm font-bold text-[#605BFF] bg-[#EFEFFF] px-2.5 py-1 rounded-[8px] font-mono">{m.percentage}%</span>
                     </div>
                   </div>
                 ))}
@@ -902,28 +882,28 @@ export const AuditTrailPage: React.FC = () => {
 
             <Card>
               <div className="mb-4">
-                <h3 className="font-bold text-slate-900 text-sm">ALCOA+ Integrity Verification</h3>
-                <p className="text-xs text-slate-500">US FDA 21 CFR Part 11 Compliance Status</p>
+                <h3 className="font-bold text-[#030229] text-[15px]">ALCOA+ Integrity Verification</h3>
+                <p className="text-xs text-[#6E7191]">US FDA 21 CFR Part 11 Compliance Status</p>
               </div>
-              <div className="space-y-3 text-xs">
-                <div className="flex items-center gap-2 p-2 rounded-lg bg-emerald-50 text-emerald-800 border border-emerald-200 font-semibold">
-                  <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
+              <div className="space-y-2.5 text-xs">
+                <div className="flex items-center gap-2.5 p-2.5 rounded-[10px] bg-[#E7F6EC] text-[#2B9A58] font-semibold">
+                  <CheckCircle2 className="w-4 h-4 shrink-0" />
                   <span>Attributable: User identity strictly verified</span>
                 </div>
-                <div className="flex items-center gap-2 p-2 rounded-lg bg-emerald-50 text-emerald-800 border border-emerald-200 font-semibold">
-                  <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
+                <div className="flex items-center gap-2.5 p-2.5 rounded-[10px] bg-[#E7F6EC] text-[#2B9A58] font-semibold">
+                  <CheckCircle2 className="w-4 h-4 shrink-0" />
                   <span>Legible: Human-readable audit trails with deltas</span>
                 </div>
-                <div className="flex items-center gap-2 p-2 rounded-lg bg-emerald-50 text-emerald-800 border border-emerald-200 font-semibold">
-                  <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
+                <div className="flex items-center gap-2.5 p-2.5 rounded-[10px] bg-[#E7F6EC] text-[#2B9A58] font-semibold">
+                  <CheckCircle2 className="w-4 h-4 shrink-0" />
                   <span>Contemporaneous: Immediate automated timestamps</span>
                 </div>
-                <div className="flex items-center gap-2 p-2 rounded-lg bg-emerald-50 text-emerald-800 border border-emerald-200 font-semibold">
-                  <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
+                <div className="flex items-center gap-2.5 p-2.5 rounded-[10px] bg-[#E7F6EC] text-[#2B9A58] font-semibold">
+                  <CheckCircle2 className="w-4 h-4 shrink-0" />
                   <span>Original: Append-only immutable database sequence</span>
                 </div>
-                <div className="flex items-center gap-2 p-2 rounded-lg bg-emerald-50 text-emerald-800 border border-emerald-200 font-semibold">
-                  <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
+                <div className="flex items-center gap-2.5 p-2.5 rounded-[10px] bg-[#E7F6EC] text-[#2B9A58] font-semibold">
+                  <CheckCircle2 className="w-4 h-4 shrink-0" />
                   <span>Accurate: Zero unauthenticated overrides allowed</span>
                 </div>
               </div>
@@ -933,70 +913,70 @@ export const AuditTrailPage: React.FC = () => {
       )}
 
       {/* ========================================================================= */}
-      {/* SUB-TAB 3: USER ACTIVITY LOG (PDF Page 25) */}
+      {/* SUB-TAB 3: USER ACTIVITY LOG */}
       {/* ========================================================================= */}
       {activeTab === 'auth' && (
-        <div className="space-y-4">
+        <div className="space-y-5">
           {/* Quick Metrics Bar for Authentication & Security Events */}
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-            <div className="p-3 rounded-xl border border-emerald-200 bg-emerald-50/60">
-              <div className="text-[10px] font-bold text-emerald-800 uppercase tracking-wider">
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
+            <Card className="!p-4">
+              <div className="text-[11px] font-bold text-[#2B9A58] uppercase tracking-wider">
                 Successful Sign-Ins
               </div>
-              <div className="text-2xl font-black text-emerald-950 font-mono mt-0.5">
+              <div className="text-2xl font-bold text-[#030229] font-mono mt-1">
                 {userActivityLogs.filter((l) => l.action.includes('LOGIN') && l.outcome === 'SUCCESS').length}
               </div>
-            </div>
+            </Card>
 
-            <div className="p-3 rounded-xl border border-rose-200 bg-rose-50/60">
-              <div className="text-[10px] font-bold text-rose-800 uppercase tracking-wider">
+            <Card className="!p-4">
+              <div className="text-[11px] font-bold text-[#D11A2A] uppercase tracking-wider">
                 Failed Attempts
               </div>
-              <div className="text-2xl font-black text-rose-950 font-mono mt-0.5">
+              <div className="text-2xl font-bold text-[#030229] font-mono mt-1">
                 {userActivityLogs.filter((l) => l.outcome === 'FAILED' || l.action.includes('FAILED')).length}
               </div>
-            </div>
+            </Card>
 
-            <div className="p-3 rounded-xl border border-purple-200 bg-purple-50/60">
-              <div className="text-[10px] font-bold text-purple-800 uppercase tracking-wider">
+            <Card className="!p-4">
+              <div className="text-[11px] font-bold text-[#605BFF] uppercase tracking-wider">
                 Password Events
               </div>
-              <div className="text-2xl font-black text-purple-950 font-mono mt-0.5">
+              <div className="text-2xl font-bold text-[#030229] font-mono mt-1">
                 {userActivityLogs.filter((l) => l.action.includes('PASSWORD')).length}
               </div>
-            </div>
+            </Card>
 
-            <div className="p-3 rounded-xl border border-amber-200 bg-amber-50/60">
-              <div className="text-[10px] font-bold text-amber-800 uppercase tracking-wider">
+            <Card className="!p-4">
+              <div className="text-[11px] font-bold text-[#D97706] uppercase tracking-wider">
                 Security Overrides
               </div>
-              <div className="text-2xl font-black text-amber-950 font-mono mt-0.5">
+              <div className="text-2xl font-bold text-[#030229] font-mono mt-1">
                 {userActivityLogs.filter((l) => l.action.includes('OVERRIDE') || l.action.includes('POLICY') || l.action.includes('LOCKOUT')).length}
               </div>
-            </div>
+            </Card>
           </div>
 
-          {/* User Activity & Authentication Log Table (PDF Page 25) */}
-          <Card noPad className="shadow-xs overflow-hidden">
+          {/* User Activity & Authentication Log Table */}
+          <Card noPad className="overflow-hidden">
             <div className="overflow-x-auto">
               <table className="w-full text-left text-xs">
-                <thead className="bg-[#0b2b52] text-white font-bold uppercase tracking-wider text-[10px]">
+                <thead className="bg-[#F7F7FB] text-[#6E7191] font-semibold text-[11px] border-b border-slate-100">
                   <tr>
-                    <th className="px-4 py-3 whitespace-nowrap">Date & Time (IST)</th>
-                    <th className="px-4 py-3">Workstation / IP</th>
-                    <th className="px-4 py-3">User & Email</th>
-                    <th className="px-3 py-3">Assigned Role</th>
-                    <th className="px-4 py-3">Authentication Event</th>
-                    <th className="px-4 py-3">Security Detail / Delta</th>
-                    <th className="px-4 py-3">GxP Reason</th>
-                    <th className="px-3 py-3 text-center">Status</th>
-                    <th className="px-3 py-3 text-center">Inspect</th>
+                    <th className="px-5 py-3.5 whitespace-nowrap">Date &amp; Time (IST)</th>
+                    <th className="px-4 py-3.5">Workstation / IP</th>
+                    <th className="px-4 py-3.5">User &amp; Email</th>
+                    <th className="px-3 py-3.5">Assigned Role</th>
+                    <th className="px-4 py-3.5">Authentication Event</th>
+                    <th className="px-4 py-3.5">Security Detail / Delta</th>
+                    <th className="px-4 py-3.5">GxP Reason</th>
+                    <th className="px-3 py-3.5 text-center">Status</th>
+                    <th className="px-4 py-3.5 text-center">Inspect</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-100">
+                <tbody className="divide-y divide-slate-100/80">
                   {userActivityLogs.length === 0 ? (
                     <tr>
-                      <td colSpan={9} className="px-5 py-12 text-center text-slate-500 font-medium italic">
+                      <td colSpan={9} className="px-5 py-12 text-center text-[#9CA3AF] font-medium">
                         No authentication or security activity records match the selected date range.
                       </td>
                     </tr>
@@ -1011,89 +991,89 @@ export const AuditTrailPage: React.FC = () => {
                           key={log.id}
                           className={`transition ${
                             isFailed
-                              ? 'bg-rose-50/40 hover:bg-rose-50/80'
+                              ? 'bg-[#FDECEC]/35 hover:bg-[#FDECEC]/65'
                               : isLockout
-                              ? 'bg-amber-50/40 hover:bg-amber-50/80'
-                              : 'hover:bg-slate-50/60'
+                              ? 'bg-[#FFF8E7]/45 hover:bg-[#FFF8E7]/75'
+                              : 'hover:bg-[#F7F7FB]/80'
                           }`}
                         >
                           {/* Timestamp */}
-                          <td className="px-4 py-3 whitespace-nowrap font-mono text-xs font-bold text-slate-900">
+                          <td className="px-5 py-3.5 whitespace-nowrap font-mono text-xs font-bold text-[#030229]">
                             {log.timestamp}
                           </td>
 
                           {/* Workstation */}
-                          <td className="px-4 py-3 whitespace-nowrap">
-                            <div className="font-mono text-xs font-bold text-slate-800 flex items-center gap-1.5">
-                              <Server className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+                          <td className="px-4 py-3.5 whitespace-nowrap">
+                            <div className="font-mono text-xs font-semibold text-[#030229] flex items-center gap-1.5">
+                              <Server className="w-3.5 h-3.5 text-[#9CA3AF] shrink-0" />
                               <span>{log.workstation || '127.0.0.1'}</span>
                             </div>
                           </td>
 
                           {/* User */}
-                          <td className="px-4 py-3 whitespace-nowrap">
-                            <div className="font-bold text-slate-900 text-xs">{log.userName}</div>
-                            <div className="text-[11px] text-slate-500 font-mono">{log.userId}</div>
+                          <td className="px-4 py-3.5 whitespace-nowrap">
+                            <div className="font-bold text-[#030229] text-xs">{log.userName}</div>
+                            <div className="text-[11px] text-[#6E7191] font-mono">{log.userId}</div>
                           </td>
 
                           {/* Role */}
-                          <td className="px-3 py-3 whitespace-nowrap">
-                            <span className="px-2 py-0.5 rounded text-[10px] font-mono font-bold bg-slate-100 text-slate-700 border border-slate-200">
+                          <td className="px-3 py-3.5 whitespace-nowrap">
+                            <span className="px-2.5 py-0.5 rounded-full text-[10.5px] font-semibold bg-[#F7F7F8] text-[#6E7191]">
                               {log.userRole}
                             </span>
                           </td>
 
                           {/* Event / Action */}
-                          <td className="px-4 py-3 whitespace-nowrap">
+                          <td className="px-4 py-3.5 whitespace-nowrap">
                             <div className="flex items-center gap-1.5">
-                              {isPassword && <KeyRound className="w-3.5 h-3.5 text-purple-600 shrink-0" />}
-                              {isLockout && <AlertTriangle className="w-3.5 h-3.5 text-amber-600 shrink-0" />}
-                              {isFailed && !isLockout && <UserX className="w-3.5 h-3.5 text-rose-600 shrink-0" />}
-                              {!isFailed && !isLockout && !isPassword && <UserCheck className="w-3.5 h-3.5 text-emerald-600 shrink-0" />}
-                              <span className="font-mono font-black text-xs text-slate-900">{log.action}</span>
+                              {isPassword && <KeyRound className="w-3.5 h-3.5 text-[#605BFF] shrink-0" />}
+                              {isLockout && <AlertTriangle className="w-3.5 h-3.5 text-[#D97706] shrink-0" />}
+                              {isFailed && !isLockout && <UserX className="w-3.5 h-3.5 text-[#D11A2A] shrink-0" />}
+                              {!isFailed && !isLockout && !isPassword && <UserCheck className="w-3.5 h-3.5 text-[#2B9A58] shrink-0" />}
+                              <span className="font-mono font-bold text-xs text-[#030229]">{log.action}</span>
                             </div>
                           </td>
 
                           {/* Detail / Delta */}
-                          <td className="px-4 py-3 max-w-xs font-sans text-xs">
+                          <td className="px-4 py-3.5 max-w-xs font-sans text-xs">
                             {log.newValue ? (
-                              <div className="font-bold text-slate-800 text-[11px] font-mono truncate" title={log.newValue}>
+                              <div className="font-semibold text-[#030229] text-[11px] font-mono truncate" title={log.newValue}>
                                 {log.newValue}
                               </div>
                             ) : (
-                              <span className="text-slate-400 font-bold">—</span>
+                              <span className="text-[#9CA3AF]">—</span>
                             )}
                           </td>
 
                           {/* Reason */}
-                          <td className="px-4 py-3 font-sans text-xs italic text-slate-700 font-medium max-w-xs">
-                            {log.reason || <span className="text-slate-400 not-italic font-bold">—</span>}
+                          <td className="px-4 py-3.5 font-sans text-xs italic text-[#6E7191] max-w-xs">
+                            {log.reason || <span className="text-[#9CA3AF] not-italic">—</span>}
                           </td>
 
                           {/* Status Highlighting */}
-                          <td className="px-3 py-3 text-center whitespace-nowrap">
+                          <td className="px-3 py-3.5 text-center whitespace-nowrap">
                             <span
-                              className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-black border ${
+                              className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[10.5px] font-bold ${
                                 log.outcome === 'SUCCESS'
-                                  ? 'bg-emerald-50 text-emerald-800 border-emerald-300'
-                                  : 'bg-rose-50 text-rose-800 border-rose-300'
+                                  ? 'bg-[#E7F6EC] text-[#2B9A58]'
+                                  : 'bg-[#FDECEC] text-[#D11A2A]'
                               }`}
                             >
                               {log.outcome === 'SUCCESS' ? (
-                                <CheckCircle2 className="w-3 h-3 text-emerald-600" />
+                                <CheckCircle2 className="w-3 h-3" />
                               ) : (
-                                <XCircle className="w-3 h-3 text-rose-600" />
+                                <XCircle className="w-3 h-3" />
                               )}
                               {log.outcome}
                             </span>
                           </td>
 
                           {/* Inspect */}
-                          <td className="px-3 py-3 text-center">
+                          <td className="px-4 py-3.5 text-center">
                             <button
                               type="button"
                               onClick={() => setInspectedLog(log)}
-                              className="p-1 text-slate-400 hover:text-blue-600 hover:bg-blue-50 rounded-lg transition"
+                              className="p-2 text-[#6E7191] hover:text-[#605BFF] hover:bg-[#EFEFFF] rounded-[8px] transition"
                               title="Inspect Full Authentication Signature Details"
                             >
                               <Eye className="w-4 h-4" />
@@ -1108,11 +1088,11 @@ export const AuditTrailPage: React.FC = () => {
             </div>
 
             {/* Footer */}
-            <div className="px-5 py-3 border-t border-slate-100 bg-slate-50 flex items-center justify-between">
-              <span className="text-[11px] text-slate-600">
-                Displaying <strong>{userActivityLogs.length}</strong> authentication & security management events
+            <div className="px-6 py-3.5 border-t border-slate-100 bg-[#F7F7FB] flex items-center justify-between">
+              <span className="text-xs text-[#6E7191]">
+                Displaying <strong className="text-[#030229]">{userActivityLogs.length}</strong> authentication &amp; security management events
               </span>
-              <span className="text-[11px] font-semibold text-purple-700 font-mono">
+              <span className="text-[11px] font-semibold text-[#605BFF] font-mono">
                 21 CFR Part 11 §11.200 / §11.300 Monitored
               </span>
             </div>
@@ -1124,56 +1104,56 @@ export const AuditTrailPage: React.FC = () => {
       {/* 21 CFR PART 11 ALCOA+ AUDIT RECORD INSPECTION MODAL */}
       {/* ========================================================================= */}
       {inspectedLog && (
-        <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white rounded-2xl max-w-xl w-full p-6 shadow-2xl border border-slate-200 space-y-4">
-            <div className="flex items-center justify-between pb-3 border-b border-slate-100">
-              <div className="flex items-center gap-2">
-                <div className="w-8 h-8 rounded-lg bg-blue-100 text-blue-700 flex items-center justify-center">
+        <div className="fixed inset-0 z-50 bg-[#030229]/35 backdrop-blur-xs flex items-center justify-center p-4">
+          <div className="bg-white rounded-[20px] max-w-xl w-full p-7 shadow-[0_24px_60px_rgba(3,2,41,0.18)] space-y-5 animate-in fade-in zoom-in-95">
+            <div className="flex items-center justify-between pb-4 border-b border-slate-100">
+              <div className="flex items-center gap-3">
+                <div className="w-10 h-10 rounded-full bg-[#EFEFFF] text-[#605BFF] flex items-center justify-center">
                   <ShieldCheck className="w-5 h-5" />
                 </div>
                 <div>
-                  <h3 className="font-bold text-slate-900 text-sm">21 CFR Part 11 ALCOA+ Audit Record</h3>
-                  <div className="text-[10px] text-slate-500 font-mono">Log Identifier: {inspectedLog.id}</div>
+                  <h3 className="font-bold text-[#030229] text-[16px]">21 CFR Part 11 ALCOA+ Audit Record</h3>
+                  <div className="text-[11px] text-[#6E7191] font-mono">Log Identifier: {inspectedLog.id}</div>
                 </div>
               </div>
               <button
                 type="button"
                 onClick={() => setInspectedLog(null)}
-                className="p-1 text-slate-400 hover:text-slate-700 rounded-lg"
+                className="w-8 h-8 rounded-full bg-[#F7F7F8] text-[#6E7191] hover:text-[#030229] flex items-center justify-center transition"
               >
-                <X className="w-5 h-5" />
+                <X className="w-4 h-4" />
               </button>
             </div>
 
             <div className="grid grid-cols-2 gap-3 text-xs">
-              <div className="p-2.5 rounded-xl bg-slate-50 border border-slate-200">
-                <div className="text-[10px] font-bold text-slate-400 uppercase">Timestamp (IST)</div>
-                <div className="font-mono font-bold text-slate-900 mt-0.5">{inspectedLog.timestamp}</div>
+              <div className="p-3 rounded-[12px] bg-[#F7F7FB]">
+                <div className="text-[10.5px] font-bold text-[#9CA3AF] uppercase">Timestamp (IST)</div>
+                <div className="font-mono font-bold text-[#030229] mt-0.5">{inspectedLog.timestamp}</div>
               </div>
 
-              <div className="p-2.5 rounded-xl bg-slate-50 border border-slate-200">
-                <div className="text-[10px] font-bold text-slate-400 uppercase">Workstation / Terminal</div>
-                <div className="font-mono font-bold text-slate-900 mt-0.5">{inspectedLog.workstation || '127.0.0.1'}</div>
+              <div className="p-3 rounded-[12px] bg-[#F7F7FB]">
+                <div className="text-[10.5px] font-bold text-[#9CA3AF] uppercase">Workstation / Terminal</div>
+                <div className="font-mono font-bold text-[#030229] mt-0.5">{inspectedLog.workstation || '127.0.0.1'}</div>
               </div>
 
-              <div className="p-2.5 rounded-xl bg-slate-50 border border-slate-200">
-                <div className="text-[10px] font-bold text-slate-400 uppercase">User / Operator</div>
-                <div className="font-bold text-slate-900 mt-0.5">{inspectedLog.userName} ({inspectedLog.userRole})</div>
+              <div className="p-3 rounded-[12px] bg-[#F7F7FB]">
+                <div className="text-[10.5px] font-bold text-[#9CA3AF] uppercase">User / Operator</div>
+                <div className="font-bold text-[#030229] mt-0.5">{inspectedLog.userName} ({inspectedLog.userRole})</div>
               </div>
 
-              <div className="p-2.5 rounded-xl bg-slate-50 border border-slate-200">
-                <div className="text-[10px] font-bold text-slate-400 uppercase">Module & Action</div>
-                <div className="font-mono font-bold text-blue-900 mt-0.5">{inspectedLog.module} · {inspectedLog.action}</div>
+              <div className="p-3 rounded-[12px] bg-[#F7F7FB]">
+                <div className="text-[10.5px] font-bold text-[#9CA3AF] uppercase">Module &amp; Action</div>
+                <div className="font-mono font-bold text-[#605BFF] mt-0.5">{inspectedLog.module} · {inspectedLog.action}</div>
               </div>
 
               {inspectedLog.batchRef && (
-                <div className="p-2.5 rounded-xl bg-slate-50 border border-slate-200 col-span-2">
-                  <div className="text-[10px] font-bold text-slate-400 uppercase">Batch / SSCC Serialization</div>
-                  <div className="font-mono font-bold text-slate-900 mt-0.5">
+                <div className="p-3 rounded-[12px] bg-[#F7F7FB] col-span-2">
+                  <div className="text-[10.5px] font-bold text-[#9CA3AF] uppercase">Batch / SSCC Serialization</div>
+                  <div className="font-mono font-bold text-[#030229] mt-0.5">
                     Batch: {inspectedLog.batchRef} {inspectedLog.drumRef ? `· Drum #${inspectedLog.drumRef}` : ''}
                   </div>
                   {inspectedLog.sscc && (
-                    <div className="font-mono text-emerald-700 font-bold mt-1 text-[11px] bg-emerald-50 px-2 py-0.5 rounded border border-emerald-200">
+                    <div className="font-mono text-[#2B9A58] font-bold mt-1.5 text-[11px] bg-[#E7F6EC] px-2.5 py-1 rounded-[6px] inline-block">
                       SSCC: {inspectedLog.sscc}
                     </div>
                   )}
@@ -1181,39 +1161,39 @@ export const AuditTrailPage: React.FC = () => {
               )}
 
               {inspectedLog.oldValue && (
-                <div className="p-2.5 rounded-xl bg-rose-50/60 border border-rose-200 col-span-2">
-                  <div className="text-[10px] font-bold text-rose-700 uppercase">Previous State Value</div>
-                  <div className="font-mono text-rose-950 font-bold mt-0.5">{inspectedLog.oldValue}</div>
+                <div className="p-3 rounded-[12px] bg-[#FDECEC] col-span-2">
+                  <div className="text-[10.5px] font-bold text-[#D11A2A] uppercase">Previous State Value</div>
+                  <div className="font-mono text-[#030229] font-bold mt-0.5">{inspectedLog.oldValue}</div>
                 </div>
               )}
 
               {inspectedLog.newValue && (
-                <div className="p-2.5 rounded-xl bg-emerald-50/60 border border-emerald-200 col-span-2">
-                  <div className="text-[10px] font-bold text-emerald-700 uppercase">New State Value</div>
-                  <div className="font-mono text-emerald-950 font-bold mt-0.5">{inspectedLog.newValue}</div>
+                <div className="p-3 rounded-[12px] bg-[#E7F6EC] col-span-2">
+                  <div className="text-[10.5px] font-bold text-[#2B9A58] uppercase">New State Value</div>
+                  <div className="font-mono text-[#030229] font-bold mt-0.5">{inspectedLog.newValue}</div>
                 </div>
               )}
 
-              <div className="p-2.5 rounded-xl bg-slate-50 border border-slate-200 col-span-2">
-                <div className="text-[10px] font-bold text-slate-400 uppercase">Regulatory Reason (21 CFR Part 11)</div>
-                <div className="italic text-slate-800 font-medium mt-0.5">
-                  "{inspectedLog.reason || 'Standard operational GxP protocol.'}"
+              <div className="p-3 rounded-[12px] bg-[#F7F7FB] col-span-2">
+                <div className="text-[10.5px] font-bold text-[#9CA3AF] uppercase">Regulatory Reason (21 CFR Part 11)</div>
+                <div className="italic text-[#030229] font-medium mt-0.5">
+                  &quot;{inspectedLog.reason || 'Standard operational GxP protocol.'}&quot;
                 </div>
               </div>
             </div>
 
-            <div className="flex items-center justify-between pt-3 border-t border-slate-100 text-[11px]">
-              <span className="font-semibold text-emerald-700 flex items-center gap-1">
-                <CheckCircle2 className="w-4 h-4 text-emerald-600" />
+            <div className="flex items-center justify-between pt-4 border-t border-slate-100 text-[11.5px]">
+              <span className="font-semibold text-[#2B9A58] flex items-center gap-1.5">
+                <CheckCircle2 className="w-4 h-4" />
                 Immutable Sequential Log Record · US FDA Certified
               </span>
-              <button
+              <PrimaryBtn
                 type="button"
                 onClick={() => setInspectedLog(null)}
-                className="px-4 py-1.5 rounded-xl bg-slate-900 text-white font-bold text-xs hover:bg-slate-800 transition"
+                className="!px-4 !py-2 !text-xs"
               >
                 Close Inspector
-              </button>
+              </PrimaryBtn>
             </div>
           </div>
         </div>

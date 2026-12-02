@@ -1,4 +1,5 @@
 import React from 'react';
+import { X } from 'lucide-react';
 
 interface PageHeaderProps {
   title: string;
@@ -8,47 +9,47 @@ interface PageHeaderProps {
 }
 
 const badgeColors = {
-  blue:    'bg-blue-100 text-blue-700 border-blue-200',
-  amber:   'bg-amber-100 text-amber-700 border-amber-200',
-  emerald: 'bg-emerald-100 text-emerald-700 border-emerald-200',
-  rose:    'bg-rose-100 text-rose-700 border-rose-200',
-  purple:  'bg-purple-100 text-purple-700 border-purple-200',
+  blue:    'bg-[#EEF4FF] text-[#3A7AFE]',
+  amber:   'bg-[#FFF6E5] text-[#D97706]',
+  emerald: 'bg-[#E7F6EC] text-[#2B9A58]',
+  rose:    'bg-[#FDECEC] text-[#D11A2A]',
+  purple:  'bg-[#EFEFFF] text-[#605BFF]',
 };
 
 export const PageHeader: React.FC<PageHeaderProps> = ({ title, subtitle, action, badge }) => (
-  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
+  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-7">
     <div>
-      <div className="flex items-center gap-2.5">
-        <h1 className="text-xl font-extrabold text-slate-900 tracking-tight">{title}</h1>
+      <div className="flex items-center gap-3 flex-wrap">
+        <h1 className="text-2xl font-extrabold text-[#030229] tracking-tight">{title}</h1>
         {badge && (
-          <span className={`text-[11px] font-semibold px-2 py-0.5 rounded-full border ${badgeColors[badge.color]}`}>
+          <span className={`text-[11px] font-bold px-3 py-1 rounded-full ${badgeColors[badge.color]}`}>
             {badge.label}
           </span>
         )}
       </div>
-      {subtitle && <p className="text-xs text-slate-500 mt-0.5">{subtitle}</p>}
+      {subtitle && <p className="text-[13px] text-[#6E7191] mt-1 font-medium">{subtitle}</p>}
     </div>
-    {action && <div>{action}</div>}
+    {action && <div className="shrink-0">{action}</div>}
   </div>
 );
 
-// Reusable card wrapper
+// Reusable card wrapper (Base SaaS airy white surface)
 export const Card: React.FC<{ children: React.ReactNode; className?: string; noPad?: boolean }> = ({ children, className = '', noPad }) => (
-  <div className={`bg-white rounded-2xl shadow-card border border-slate-200/90 ${noPad ? '' : 'p-5'} ${className}`}>
+  <div className={`bg-white rounded-[16px] shadow-card border border-slate-100/80 ${noPad ? '' : 'p-6'} ${className}`}>
     {children}
   </div>
 );
 
-// Reusable primary button
+// Reusable primary button (#605BFF signature SaaS accent)
 export const PrimaryBtn: React.FC<React.ButtonHTMLAttributes<HTMLButtonElement> & { icon?: React.ReactNode }> = ({
   children, icon, className = '', style, ...rest
 }) => (
   <button
     {...rest}
-    style={{ backgroundColor: '#2563eb', color: '#ffffff', ...style }}
-    className={`inline-flex items-center justify-center gap-2 px-5 py-2.5 bg-blue-600 hover:bg-blue-700
-      text-white rounded-xl text-xs font-bold shadow-md transition-all active:scale-[0.98]
-      disabled:opacity-40 disabled:cursor-not-allowed border border-blue-700 ${className}`}
+    style={{ backgroundColor: '#605BFF', color: '#ffffff', ...style }}
+    className={`inline-flex items-center justify-center gap-2 px-5 py-2.5 bg-[#605BFF] hover:bg-[#4B45E5]
+      text-white rounded-[10px] text-xs font-bold shadow-[0_6px_18px_rgba(96,91,255,0.22)] transition-all active:scale-[0.98]
+      disabled:opacity-40 disabled:cursor-not-allowed ${className}`}
   >
     {icon && <span style={{ color: '#ffffff' }} className="text-white shrink-0 flex items-center">{icon}</span>}
     <span style={{ color: '#ffffff' }} className="text-white font-bold">{children}</span>
@@ -61,57 +62,87 @@ export const SecondaryBtn: React.FC<React.ButtonHTMLAttributes<HTMLButtonElement
 }) => (
   <button
     {...rest}
-    style={{ backgroundColor: '#ffffff', color: '#1e293b', ...style }}
-    className={`inline-flex items-center justify-center gap-2 px-5 py-2.5 bg-white hover:bg-slate-100 hover:border-slate-400
-      text-slate-800 rounded-xl text-xs font-bold shadow-xs transition-all active:scale-[0.98]
-      disabled:opacity-40 disabled:cursor-not-allowed border border-slate-300 ${className}`}
+    style={{ backgroundColor: '#ffffff', color: '#030229', ...style }}
+    className={`inline-flex items-center justify-center gap-2 px-5 py-2.5 bg-white hover:bg-[#F7F7FB]
+      text-[#030229] rounded-[10px] text-xs font-bold shadow-2xs transition-all active:scale-[0.98]
+      disabled:opacity-40 disabled:cursor-not-allowed border border-slate-200/90 ${className}`}
   >
-    {icon && <span className="text-slate-600 shrink-0 flex items-center">{icon}</span>}
-    <span className="text-slate-800 font-bold">{children}</span>
+    {icon && <span className="text-[#6E7191] shrink-0 flex items-center">{icon}</span>}
+    <span className="text-[#030229] font-bold">{children}</span>
   </button>
 );
 
-// Status badge
+// Status badge matching Base SaaS soft pill pills
 export const StatusBadge: React.FC<{ status: string }> = ({ status }) => {
   const map: Record<string, string> = {
-    'Active':            'bg-emerald-100 text-emerald-800 border-emerald-200',
-    'Approved/Effective':'bg-emerald-100 text-emerald-800 border-emerald-200',
-    'Completed':         'bg-emerald-100 text-emerald-800 border-emerald-200',
-    'Printed':           'bg-emerald-100 text-emerald-800 border-emerald-200',
-    'Pending Approval':  'bg-amber-100  text-amber-800   border-amber-200',
-    'In Review':         'bg-amber-100  text-amber-800   border-amber-200',
-    'Pending':           'bg-slate-100  text-slate-700   border-slate-200',
-    'In Progress':       'bg-blue-100   text-blue-800    border-blue-200',
-    'Draft':             'bg-blue-100   text-blue-800    border-blue-200',
-    'Damaged':           'bg-rose-100   text-rose-800    border-rose-200',
-    'Cancelled':         'bg-rose-100   text-rose-700    border-rose-200',
-    'Obsolete':          'bg-slate-100  text-slate-500   border-slate-200',
-    'Inactive':          'bg-slate-100  text-slate-500   border-slate-200',
+    'Active':            'bg-[#E7F6EC] text-[#2B9A58]',
+    'Approved/Effective':'bg-[#E7F6EC] text-[#2B9A58]',
+    'Completed':         'bg-[#E7F6EC] text-[#2B9A58]',
+    'Printed':           'bg-[#E7F6EC] text-[#2B9A58]',
+    'Pending Approval':  'bg-[#FFF4E5] text-[#D97706]',
+    'In Review':         'bg-[#FFF4E5] text-[#D97706]',
+    'Pending':           'bg-[#FFF4E5] text-[#D97706]',
+    'In Progress':       'bg-[#EFEFFF] text-[#605BFF]',
+    'Draft':             'bg-[#EEF4FF] text-[#3A7AFE]',
+    'Damaged':           'bg-[#FDECEC] text-[#D11A2A]',
+    'Cancelled':         'bg-[#FDECEC] text-[#D11A2A]',
+    'Obsolete':          'bg-slate-100 text-[#6E7191]',
+    'Inactive':          'bg-slate-100 text-[#6E7191]',
   };
-  const cls = map[status] || 'bg-slate-100 text-slate-600 border-slate-200';
+  const cls = map[status] || 'bg-slate-100 text-[#6E7191]';
   return (
-    <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-semibold border ${cls}`}>
+    <span className={`inline-flex items-center justify-center px-3 py-1 rounded-full text-[11px] font-bold ${cls}`}>
       {status}
     </span>
   );
 };
 
-// Modal wrapper
+// Modal wrapper (airy rounded-[20px] dialog)
 export const Modal: React.FC<{ onClose: () => void; title: string; subtitle?: string; children: React.ReactNode; maxW?: string }> = ({
   onClose, title, subtitle, children, maxW = 'max-w-xl'
 }) => (
   <div className="fixed inset-0 z-50 flex items-center justify-center modal-backdrop p-4 overflow-y-auto">
-    <div className={`bg-white rounded-2xl shadow-2xl border border-slate-200 ${maxW} w-full my-6 overflow-hidden`}>
-      <div className="flex items-center justify-between px-6 py-4 border-b border-slate-100">
+    <div className={`bg-white rounded-[20px] shadow-[0_24px_60px_rgba(3,2,41,0.16)] border border-slate-100 ${maxW} w-full my-6 overflow-hidden animate-in fade-in zoom-in-95 duration-150`}>
+      <div className="flex items-center justify-between px-7 py-5 border-b border-slate-100">
         <div>
-          <h3 className="font-bold text-base text-slate-900">{title}</h3>
-          {subtitle && <p className="text-xs text-slate-500 mt-0.5">{subtitle}</p>}
+          <h3 className="font-extrabold text-lg text-[#030229] tracking-tight">{title}</h3>
+          {subtitle && <p className="text-xs text-[#6E7191] mt-0.5 font-medium">{subtitle}</p>}
         </div>
-        <button onClick={onClose} className="w-7 h-7 rounded-lg hover:bg-slate-100 flex items-center justify-center text-slate-400 hover:text-slate-700 transition">
-          ✕
+        <button
+          type="button"
+          onClick={onClose}
+          className="w-8 h-8 rounded-full bg-[#FDECEC]/60 hover:bg-[#FDECEC] text-[#D11A2A] flex items-center justify-center transition"
+          aria-label="Close modal"
+        >
+          <X className="w-4 h-4" />
         </button>
       </div>
-      <div className="px-6 py-5">{children}</div>
+      <div className="px-7 py-6">{children}</div>
+    </div>
+  </div>
+);
+
+// Right Slide-Over Drawer (matching Add Product.png / Add Customer.png)
+export const Drawer: React.FC<{ onClose: () => void; title: string; subtitle?: string; children: React.ReactNode; widthClass?: string }> = ({
+  onClose, title, subtitle, children, widthClass = 'max-w-md'
+}) => (
+  <div className="fixed inset-0 z-50 flex justify-end modal-backdrop">
+    <div className={`bg-white w-full ${widthClass} h-full shadow-[-12px_0_40px_rgba(3,2,41,0.12)] flex flex-col overflow-hidden animate-in slide-in-from-right duration-200`}>
+      <div className="flex items-center justify-between px-7 py-6 border-b border-slate-100 shrink-0">
+        <div>
+          <h3 className="font-extrabold text-lg text-[#030229] tracking-tight">{title}</h3>
+          {subtitle && <p className="text-xs text-[#6E7191] mt-0.5 font-medium">{subtitle}</p>}
+        </div>
+        <button
+          type="button"
+          onClick={onClose}
+          className="w-8 h-8 rounded-full bg-[#FDECEC] hover:bg-rose-200 text-[#D11A2A] flex items-center justify-center transition"
+          aria-label="Close drawer"
+        >
+          <X className="w-4 h-4" />
+        </button>
+      </div>
+      <div className="flex-1 overflow-y-auto px-7 py-6">{children}</div>
     </div>
   </div>
 );
@@ -121,40 +152,40 @@ export const FormField: React.FC<{
   label: string; children: React.ReactNode; hint?: string; required?: boolean
 }> = ({ label, children, hint, required }) => (
   <div>
-    <label className="block text-xs font-bold text-slate-800 mb-1.5">
-      {label} {required && <span className="text-rose-600 font-black">*</span>}
+    <label className="block text-xs font-bold text-[#030229] mb-2">
+      {label} {required && <span className="text-rose-500 font-black">*</span>}
     </label>
     {children}
-    {hint && <div className="text-[11px] text-slate-500 font-medium mt-1">{hint}</div>}
+    {hint && <div className="text-[11px] text-[#6E7191] font-medium mt-1.5">{hint}</div>}
   </div>
 );
 
-// Input
+// Soft filled Input (matching Add Product.png / Login.png)
 export const Input: React.FC<React.InputHTMLAttributes<HTMLInputElement>> = ({ className = '', ...rest }) => (
   <input
     {...rest}
-    className={`w-full px-3 py-2 text-xs border border-slate-300 rounded-xl bg-slate-50/70 text-slate-900 font-medium
-      focus:outline-none focus:ring-2 focus:ring-brand-500/30 focus:border-brand-500 focus:bg-white
-      transition placeholder:text-slate-400 font-sans ${className}`}
+    className={`w-full px-4 py-2.5 text-xs border border-transparent rounded-[10px] bg-[#F7F7F8] text-[#030229] font-medium
+      focus:outline-none focus:ring-2 focus:ring-[#605BFF]/20 focus:border-[#605BFF] focus:bg-white
+      transition placeholder:text-[#9CA3AF] font-sans ${className}`}
   />
 );
 
-// Textarea
+// Soft filled Textarea
 export const Textarea: React.FC<React.TextareaHTMLAttributes<HTMLTextAreaElement>> = ({ className = '', ...rest }) => (
   <textarea
     {...rest}
-    className={`w-full px-3 py-2 text-xs border border-slate-300 rounded-xl bg-slate-50/70 text-slate-900 font-medium
-      focus:outline-none focus:ring-2 focus:ring-brand-500/30 focus:border-brand-500 focus:bg-white
-      transition placeholder:text-slate-400 resize-none ${className}`}
+    className={`w-full px-4 py-2.5 text-xs border border-transparent rounded-[10px] bg-[#F7F7F8] text-[#030229] font-medium
+      focus:outline-none focus:ring-2 focus:ring-[#605BFF]/20 focus:border-[#605BFF] focus:bg-white
+      transition placeholder:text-[#9CA3AF] resize-none ${className}`}
   />
 );
 
-// Select
+// Soft filled Select
 export const Select: React.FC<React.SelectHTMLAttributes<HTMLSelectElement>> = ({ className = '', ...rest }) => (
   <select
     {...rest}
-    className={`w-full px-3 py-2 text-xs border border-slate-300 rounded-xl bg-slate-50/70 text-slate-900 font-semibold
-      focus:outline-none focus:ring-2 focus:ring-brand-500/30 focus:border-brand-500 focus:bg-white
+    className={`w-full px-4 py-2.5 text-xs border border-transparent rounded-[10px] bg-[#F7F7F8] text-[#030229] font-semibold
+      focus:outline-none focus:ring-2 focus:ring-[#605BFF]/20 focus:border-[#605BFF] focus:bg-white
       transition ${className}`}
   />
 );

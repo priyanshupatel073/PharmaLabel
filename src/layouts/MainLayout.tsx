@@ -11,6 +11,7 @@ export const MainLayout: React.FC = () => {
   const { isAuthenticated, currentUser } = useApp();
   const [loginOpen, setLoginOpen] = useState(false);
   const [changePasswordOpen, setChangePasswordOpen] = useState(false);
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
 
   if (!isAuthenticated) {
     return <Navigate to="/login" replace />;
@@ -20,16 +21,18 @@ export const MainLayout: React.FC = () => {
   const isMandatoryPasswordChange = currentUser.role !== 'SuperAdmin' && !!currentUser.mustChangePassword;
 
   return (
-    <div className="min-h-screen bg-canvas flex font-sans">
-      <Sidebar />
+    <div className="min-h-screen bg-[#F7F7FB] flex font-sans text-[#030229]">
+      <Sidebar collapsed={sidebarCollapsed} onToggleCollapse={() => setSidebarCollapsed((c) => !c)} />
 
       <div className="flex-1 flex flex-col min-w-0">
-        <Topbar 
+        <Topbar
+          collapsed={sidebarCollapsed}
+          onToggleSidebar={() => setSidebarCollapsed((c) => !c)}
           onOpenLoginModal={() => setLoginOpen(true)}
           onOpenChangePasswordModal={() => setChangePasswordOpen(true)}
         />
-        <main className="flex-1 p-6 md:p-8">
-          <div className="max-w-7xl mx-auto">
+        <main className="flex-1 px-6 pb-10 pt-3 md:px-8">
+          <div className="max-w-[1440px] mx-auto">
             <Outlet />
           </div>
         </main>
