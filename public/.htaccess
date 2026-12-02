@@ -1,0 +1,20 @@
+<IfModule mod_rewrite.c>
+  Options -MultiViews
+  RewriteEngine On
+
+  # Serve existing static files and folders directly (assets, favicon, direct /api/*)
+  RewriteCond %{REQUEST_FILENAME} -f [OR]
+  RewriteCond %{REQUEST_FILENAME} -d
+  RewriteRule ^ - [L]
+
+  # Support deploying backend/ alongside dist/ in webroot: map /api/* -> backend/api/*
+  RewriteCond %{REQUEST_URI} ^/api/(.+)$
+  RewriteCond %{DOCUMENT_ROOT}/backend/api/%1 -f
+  RewriteRule ^api/(.*)$ backend/api/$1 [L,QSA]
+
+  # Do not rewrite unknown /api/* or /backend/* requests to index.html
+  RewriteRule ^(api|backend)(/|$) - [L,R=404]
+
+  # SPA deep-link fallback so custom routes (/login, /superadmin, /dashboard, etc.) work on any domain
+  RewriteRule ^ index.html [L]
+</IfModule>

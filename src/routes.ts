@@ -13,6 +13,13 @@ export type RouteId =
   | 'backup'
   | 'superadmin';
 
+export const LOGIN_PATH = '/login';
+export const SUPERADMIN_LOGIN_PATH = '/superadmin';
+
+export function getLoginPathForRole(role?: Role): string {
+  return role === 'SuperAdmin' ? SUPERADMIN_LOGIN_PATH : LOGIN_PATH;
+}
+
 export interface AppRouteConfig {
   id: RouteId;
   path: string;

@@ -30,8 +30,13 @@ function handleCors(): void
     ];
 
     $origin = $_SERVER['HTTP_ORIGIN'] ?? '';
+    $originHost = !empty($origin) ? strtolower((string)(parse_url($origin, PHP_URL_HOST) ?? '')) : '';
+    $serverHost = strtolower((string)preg_replace('/:\d+$/', '', $_SERVER['HTTP_HOST'] ?? ''));
 
     if (in_array($origin, $allowedOrigins, true)) {
+        header("Access-Control-Allow-Origin: $origin");
+    } elseif (!empty($origin) && !empty($originHost) && !empty($serverHost) && hash_equals($serverHost, $originHost)) {
+        // Automatically support any live custom domain serving this same-origin app
         header("Access-Control-Allow-Origin: $origin");
     } elseif (!empty($origin) && (strpos($origin, 'localhost') !== false || strpos($origin, '127.0.0.1') !== false)) {
         // Allow dynamic local development ports

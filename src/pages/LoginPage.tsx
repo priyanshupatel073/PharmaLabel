@@ -18,7 +18,11 @@ import {
   FileCheck2
 } from 'lucide-react';
 
-export const LoginPage: React.FC = () => {
+interface LoginPageProps {
+  portalMode?: 'company' | 'superadmin';
+}
+
+export const LoginPage: React.FC<LoginPageProps> = ({ portalMode = 'company' }) => {
   const {
     login,
     organizations,
@@ -30,7 +34,7 @@ export const LoginPage: React.FC = () => {
 
   const navigate = useNavigate();
 
-  const [activeTab, setActiveTab] = useState<'company' | 'superadmin'>('company');
+  const activeTab = portalMode;
   const [selectedOrgId, setSelectedOrgId] = useState<string>(organizations[0]?.id || 'ORG-HARIHAR-265');
   const [email, setEmail] = useState<string>('');
   const [password, setPassword] = useState<string>('');
@@ -78,30 +82,31 @@ export const LoginPage: React.FC = () => {
     }
   }, [selectedOrgId, activeTab]);
 
-  // Check for prefilled credentials from SuperAdmin onboarding
+  // Reset form cleanly if switching between /login and private SuperAdmin route
   useEffect(() => {
+    setErrorMessage('');
+    setEmail('');
+    setPassword('');
+    setActiveLockout(0);
+    setShowForgotHelp(false);
+  }, [portalMode]);
+
+  // Check for prefilled credentials from SuperAdmin onboarding (Company portal only)
+  useEffect(() => {
+    if (portalMode !== 'company') return;
     const prefillEmail = localStorage.getItem('pharmalabel_prefill_email');
     const prefillOrg = localStorage.getItem('pharmalabel_prefill_org');
     if (prefillEmail && prefillOrg) {
-      setActiveTab('company');
       setSelectedOrgId(prefillOrg);
       setEmail(prefillEmail);
       localStorage.removeItem('pharmalabel_prefill_email');
       localStorage.removeItem('pharmalabel_prefill_org');
       localStorage.removeItem('pharmalabel_prefill_pass');
     }
-  }, []);
+  }, [portalMode]);
 
   const handleOrgChange = (orgId: string) => {
     setSelectedOrgId(orgId);
-    setErrorMessage('');
-    setEmail('');
-    setPassword('');
-    setActiveLockout(0);
-  };
-
-  const handleTabChange = (tab: 'company' | 'superadmin') => {
-    setActiveTab(tab);
     setErrorMessage('');
     setEmail('');
     setPassword('');
@@ -144,7 +149,8 @@ export const LoginPage: React.FC = () => {
         body: JSON.stringify({
           email: email.trim(),
           password: password.trim(),
-          organization_id: activeTab === 'company' ? selectedOrgId : undefined
+          organization_id: activeTab === 'company' ? selectedOrgId : undefined,
+          portal: activeTab
         })
       });
 
@@ -347,39 +353,24 @@ export const LoginPage: React.FC = () => {
         <div className="md:col-span-6 flex flex-col justify-between px-5 py-7 sm:px-9">
           <div className="w-full max-w-[310px] mx-auto my-auto">
             {/* Compact Brand Header */}
-            <div className="flex items-center justify-center gap-2 mb-5">
-              <div className="w-7 h-7 rounded-[7px] bg-gradient-to-br from-[#2B66FF] to-[#524EEE] text-white flex items-center justify-center shadow-[0_4px_12px_rgba(79,70,229,0.28)]">
-                <FlaskConical className="w-4 h-4" />
+            <div className="flex flex-col items-center text-center mb-5">
+              <div className="flex items-center justify-center gap-2 mb-1.5">
+                <div className="w-7 h-7 rounded-[7px] bg-gradient-to-br from-[#2B66FF] to-[#524EEE] text-white flex items-center justify-center shadow-[0_4px_12px_rgba(79,70,229,0.28)]">
+                  <FlaskConical className="w-4 h-4" />
+                </div>
+                <span className="text-[16px] font-bold text-[#030229] tracking-tight">
+                  PharmaLabel
+                </span>
               </div>
-              <span className="text-[16px] font-bold text-[#030229] tracking-tight">
-                PharmaLabel
-              </span>
-            </div>
-
-            {/* Pill Toggle Switcher */}
-            <div className="bg-[#F1F2FA] p-1 rounded-[10px] grid grid-cols-2 mb-5">
-              <button
-                type="button"
-                onClick={() => handleTabChange('company')}
-                className={`py-2 px-3 rounded-[8px] text-[12px] font-semibold transition-all ${
-                  activeTab === 'company'
-                    ? 'bg-[#4E4CF3] text-white shadow-[0_4px_12px_rgba(78,76,243,0.28)]'
-                    : 'text-[#6E7191] hover:text-[#030229]'
-                }`}
-              >
-                Company User
-              </button>
-              <button
-                type="button"
-                onClick={() => handleTabChange('superadmin')}
-                className={`py-2 px-3 rounded-[8px] text-[12px] font-semibold transition-all ${
+              <span
+                className={`text-[10.5px] font-semibold px-3 py-0.5 rounded-full ${
                   activeTab === 'superadmin'
-                    ? 'bg-[#4E4CF3] text-white shadow-[0_4px_12px_rgba(78,76,243,0.28)]'
-                    : 'text-[#6E7191] hover:text-[#030229]'
+                    ? 'bg-[#EFEFFF] text-[#4E4CF3]'
+                    : 'bg-[#F1F2FA] text-[#6E7191]'
                 }`}
               >
-                SuperAdmin
-              </button>
+                {activeTab === 'superadmin' ? 'Master Platform Console' : 'Plant Serialization Portal'}
+              </span>
             </div>
 
             <form onSubmit={handleLoginSubmit} className="space-y-3.5">

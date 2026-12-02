@@ -1,6 +1,6 @@
 import React, { createContext, useContext, useState, useEffect } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
-import { getRouteForTab, getTabFromPath } from '../routes';
+import { getLoginPathForRole, getRouteForTab, getTabFromPath } from '../routes';
 import {
   User,
   Role,
@@ -620,6 +620,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   };
 
   const logout = () => {
+    const loginPath = getLoginPathForRole(currentUser.role);
     logAudit('USER_LOGOUT', 'Authentication', {
       oldValue: `${currentUser.name} (${currentUser.role})`,
       newValue: 'Session Terminated',
@@ -627,7 +628,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     });
     clearTenantCache();
     setIsAuthenticated(false);
-    navigate('/login');
+    navigate(loginPath);
   };
 
   const onboardOrganization = (orgData: Omit<Organization, 'id' | 'createdAt' | 'totalDrumsPrinted'>) => {

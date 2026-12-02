@@ -116,6 +116,7 @@ if (!is_array($input)) {
 $identifier = trim((string)($input['email'] ?? $input['username'] ?? ''));
 $password = (string)($input['password'] ?? '');
 $orgId = isset($input['organization_id']) ? trim((string)$input['organization_id']) : null;
+$portalMode = isset($input['portal']) ? strtolower(trim((string)$input['portal'])) : null;
 
 // Validation
 if (empty($identifier) || empty($password)) {
@@ -139,6 +140,28 @@ try {
     if (!$user) {
         // Unknown user
         sendError('Invalid credentials.', 401);
+    }
+
+    $isSuperAdminAccount = (
+        $user['role'] === 'SuperAdmin' ||
+        strtolower((string)$user['email']) === 'superadmin@camelcomm.in' ||
+        strtolower((string)($user['username'] ?? '')) === 'superadmin'
+    );
+
+    // Portal Isolation Enforcement (hide SuperAdmin completely from normal tenant /login)
+    if ($portalMode === 'company' && $isSuperAdminAccount) {
+        logAuditTrail($pdo, 'LOGIN_PORTAL_RESTRICTED', 'Authentication', [
+            'reason' => 'Rejected SuperAdmin credential on Company User login portal.',
+            'outcome' => 'FAILED'
+        ], null, $user);
+        sendError('Invalid credentials.', 401);
+    }
+    if ($portalMode === 'superadmin' && !$isSuperAdminAccount) {
+        logAuditTrail($pdo, 'LOGIN_SUPERADMIN_DENIED', 'Authentication', [
+            'reason' => 'Non-SuperAdmin account attempted login via private SuperAdmin console.',
+            'outcome' => 'FAILED'
+        ], $user['organization_id'], $user);
+        sendError('Access Denied: Platform SuperAdmin authorization required.', 403);
     }
 
     // Tenant check if organization_id passed
